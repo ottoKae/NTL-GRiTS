@@ -2,7 +2,7 @@
 
 **A native-grid pipeline for NASA Black Marble night lights.** Build source-verifiable Zarr v3 tiles from Suomi-NPP VIIRS Collection 002 HDF5, index immutable batches and read raw or decoded time series.
 
-**0.1.0rc8 · Python 3.12+ · MIT**　[从原件建库](#从本地文件建库) · [元数据与变量字典](docs/metadata.md) · [下载](docs/download.md) · [恢复](docs/operations.md) · [验收](docs/verification.md) · [版本变更](CHANGELOG.md)
+**0.1.0rc8 · Python 3.12+ · MIT**　[注册与下载](#注册与下载) · [从原件建库](#从本地文件建库) · [元数据与变量字典](docs/metadata.md) · [恢复](docs/operations.md) · [验收](docs/verification.md) · [版本变更](CHANGELOG.md)
 
 把同一原生像元在不同日期的辐亮度、观测条件和质量标志组织成 Gridded Time Series（GRiTS）。适用范围为 NASA Black Marble 的 VNP46A1、A2、A3、A4 历史产品。支持全球网格寻址，实际覆盖以清单、审计和入库记录为准。此仓库发布构建软件，不附全球影像。GitHub 项目名为 `NTL-GRiTS`，沿用历史包名、CLI 和数据标识 `nltgrits`。
 
@@ -101,7 +101,14 @@ uv pip install --python $py -e .
 & $py examples/offline.py (Join-Path ".test-tmp" ([guid]::NewGuid().ToString("N").Substring(0,8)))
 ```
 
-需要获取真实文件时，另装 `uv pip install --python $py -e ".[download]"`。按[下载说明](docs/download.md)先用 `discover` 生成清单，再用 `fetch --max-bytes` 核对空间和预算。下载需要 Earthdata 授权。本次实样取自 [NASA Earthdata Cloud](https://ladsweb.modaps.eosdis.nasa.gov/cloud/)，选择该入口时同时指定 `--earthdata-cloud`。
+#### 注册与下载
+
+用户可以免费注册 [NASA Earthdata Login](https://urs.earthdata.nasa.gov/)。通过邮件激活账户并登录后，选择以下一种方式下载真实影像。运行离线示例或使用已有文件建库无需登录。
+
+- **LAADS 下载**优先读取环境变量 `EARTHDATA_TOKEN`。未设置令牌时，若服务跳转到 Earthdata Login，也可使用本机 `.netrc` 认证。
+- **Earthdata Cloud 下载**使用本机 `.netrc` 认证，遵循 [NASA 官方认证方式](https://urs.earthdata.nasa.gov/documentation/for_users/data_access/curl_and_wget)。预检和下载均加 `--earthdata-cloud`，此模式忽略令牌。
+
+运行 `uv pip install --python $py -e ".[download]"` 安装下载依赖。先用 `discover` 生成清单，再用 `fetch --max-bytes` 预检。确认范围和容量后，给同一条 `fetch` 命令加上 `--execute` 开始下载。详见[账户与认证配置](DATA_ACCESS.md)、[完整下载命令](docs/download.md)和[隐私保护](SECURITY.md)。
 
 ### 2. 检查清单，再写入一个瓦片
 
@@ -207,10 +214,12 @@ New-Item -ItemType Directory -Path $run -ErrorAction Stop | Out-Null
 
 以下示例与建库命令分开运行，使用本地准备的数据。纽约窗口保存裁剪后的原生像元，和主流程的完整瓦片有各自的格式标识。
 
+纽约 2024 年 A2 实验的下载回执确认，335 个新增文件通过 Earthdata Cloud 下载。该入口使用本机配置的 Earthdata 认证。回执不记录用户名和密码，无法据此确定具体登录账户。
+
 - [四产品小区域对照](docs/small_area.md)与[年度 A2](docs/annual.md)展示点查、按区汇总、质量诊断和缺测处理。
 - [五区案例](docs/nyc.md)与[五年月度、年度对照](docs/multiyear.md)包括本地查看器、[事件复核](docs/events.md)、[趋势方法](docs/trends.md)及[五个 Notebook](notebooks/)。运行这些扩展示例可安装 `.[analysis,notebooks]`。
 - [设计依据](docs/DESIGN_ZH.md) · [初始计划](docs/plans/202612242325_repository_plan.md) · [开发指南](CONTRIBUTING.md)
 
 ## 许可与引用
 
-代码遵循 [MIT License](LICENSE)。[CITATION.cff](CITATION.cff) 记录软件引用信息。请单独引用使用的 NASA 产品、集合号、数据来源和空间边界。软件许可不改变外部数据的使用和引用条件。
+代码遵循 [MIT License](LICENSE)。[CITATION.cff](CITATION.cff) 记录软件引用信息。NASA 影像和外部边界数据各自适用提供方的使用与引用条件，详见[数据来源及产品 DOI](DATA_ACCESS.md)。

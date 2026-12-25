@@ -1,5 +1,7 @@
 # LAADS 清单、下载和断点恢复
 
+[账户注册、认证配置与数据引用](../DATA_ACCESS.md) · [凭据与隐私保护](../SECURITY.md) · [从本地文件建库](../README.md#从本地文件建库)
+
 `discover` 只联网读取目录。`plan` 完全离线。`fetch` 默认离线预检，附加 `--execute` 才访问文件服务。各步骤均可使用 `python -m nltgrits` 或已安装的 `nltgrits`。在仓库根用 `python -m pip install -e ".[download]"` 安装网络依赖。
 
 ## 1. 选择产品、标签日期与瓦片

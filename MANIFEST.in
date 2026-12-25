@@ -1,4 +1,4 @@
-include requirements.txt CHANGELOG.md CONTRIBUTING.md CITATION.cff
+include requirements.txt CHANGELOG.md CONTRIBUTING.md CITATION.cff DATA_ACCESS.md SECURITY.md
 include docs/*.md docs/plans/*.md
 include examples/*.py examples/annual_viewer.html
 include examples/nyc_viewer.html examples/nyc_sites.csv
