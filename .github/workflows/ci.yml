@@ -24,6 +24,18 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: Isolate project dependencies from runner tools
+        shell: python
+        run: |
+          import os
+          import venv
+          from pathlib import Path
+
+          env = Path(os.environ["RUNNER_TEMP"]) / "nlt-ci"
+          venv.create(env, with_pip=True)
+          scripts = env / ("Scripts" if os.name == "nt" else "bin")
+          with open(os.environ["GITHUB_PATH"], "a", encoding="utf-8") as paths:
+              print(scripts, file=paths)
       - name: Install and check
         shell: bash
         run: |
