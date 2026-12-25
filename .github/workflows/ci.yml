@@ -1,0 +1,59 @@
+name: native-cube
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install and check
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install -e ".[dev,download,analysis]"
+          python -m pip check
+          python -m ruff check nltgrits tests examples notebooks
+          python -m ruff format --check nltgrits tests examples notebooks
+      - name: Offline tests and module smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pytest -q --basetemp "${{ runner.temp }}/nlt-tests"
+          python examples/offline.py "${{ runner.temp }}/nlt-source"
+      - name: Build and verify distribution archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m build
+          python tests/check_distribution.py dist
+      - name: Test installed wheel from outside checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          python -m venv "$work/env"
+          bin="$work/env/bin"
+          if [ -d "$work/env/Scripts" ]; then bin="$work/env/Scripts"; fi
+          "$bin/python" -m pip install dist/*.whl
+          "$bin/python" -m pip check
+          example="$(pwd)/examples/offline.py"
+          cd "$work"
+          "$bin/python" -I "$example" "$work/pilot" --console

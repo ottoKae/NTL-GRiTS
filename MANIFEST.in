@@ -1,0 +1,7 @@
+include requirements.txt CHANGELOG.md CONTRIBUTING.md CITATION.cff
+include docs/*.md docs/plans/*.md
+include examples/*.py examples/annual_viewer.html
+include examples/nyc_viewer.html examples/nyc_sites.csv
+include examples/multiyear.html
+include tests/*.py
+include notebooks/*.ipynb

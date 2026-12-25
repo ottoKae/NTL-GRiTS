@@ -1,0 +1,274 @@
+<!doctype html><html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>纽约五年夜光 · NLT-GRiTS</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142d3c;--muted:#4e6776;--accent:#07675c;--edge:#d8e3e7}
+body{margin:0;background:#eef3f4;color:var(--ink);font:14px/1.55 "Segoe UI", "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1450px;margin:auto;padding:28px 4%}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,3vw,36px);margin-bottom:4px}h2{font-size:17px}
+small,.hint,footer{font-size:12.5px;color:var(--muted)}
+.kicker{letter-spacing:2px;font-size:11px;font-weight:720;color:var(--accent)}
+header,nav,.row,.legend,.controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+nav,.controls,.legend{justify-content:flex-start}
+header{margin-bottom:19px}
+section,nav{background:white;border:1px solid var(--edge);border-radius:13px;min-width:0}
+section{padding:20px}
+nav{padding:13px 20px;margin-bottom:15px}
+button,select,input{max-width:100%;font:inherit;color:inherit;accent-color:var(--accent)}
+nav button,select,.row button{border:1px solid #cfdbe0;border-radius:7px;background:white;padding:6px 12px;cursor:pointer}
+button:focus-visible,select:focus-visible,#map:focus-visible{outline:2px solid #d68f3b}
+nav button[aria-pressed=true]{background:var(--ink);color:white}
+nav #save{margin-left:auto;background:var(--accent);color:white}
+label{font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.48fr);gap:16px}
+#map{width:100%;aspect-ratio:780/791;display:block;cursor:crosshair;border-radius:8px;margin:12px auto 7px;background:#102235}
+.legend{gap:6px;font-size:12px;color:var(--muted)}
+#ramp{width:30%;height:9px;border-radius:2px}
+#pointer{min-height:23px;margin-top:6px}
+#metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+#metrics>div{padding:11px 14px;background:#f1f6f6;border-radius:7px}
+#metrics b{font-size:clamp(17px,2vw,28px);display:block}
+#time{flex:1;min-width:80px}
+#chart{width:100%;height:240px}
+#chart,#bar{display:block;cursor:crosshair}
+#bar{width:100%;height:86px}
+#detail{border-top:1px solid var(--edge);padding-top:10px;margin:7px 0}
+#trend{margin-top:16px}
+.scroll{overflow-x:auto;margin:8px 0}
+table{font-size:13px;border-collapse:collapse;width:100%;text-align:right;white-space:nowrap}
+th,td{padding:7px 9px;border-bottom:1px solid var(--edge)}
+th{font-size:12px;color:var(--muted);font-weight:500}th:first-child,td:first-child{text-align:left}
+td button{border:0;background:transparent;color:var(--accent);cursor:pointer;font-weight:600}
+tr.chosen{background:#f1f7f5}
+footer{margin-top:14px}
+#loading{margin-top:38px}
+@media(max-width:910px){.layout{grid-template-columns:1fr}#map{max-width:495px}main{padding:18px 3%}section,nav{padding:13px}#metrics>div{padding:8px}#metrics{gap:4px}nav #save{margin-left:0}}
+</style>
+</head>
+<body><main>
+<header><div><div class="kicker">NLT-GRiTS　/　NEW YORK CITY　/　2020 – 2024</div>
+<h1>纽约五年夜光变化</h1>
+<p class="hint">Suomi-NPP　·　Black Marble 002　·　全角度无雪合成　·　固定 2024 年 24D 五区边界</p></div>
+<div><b>60 个月　/　5 个年度</b><p class="hint">原生 15″ 网格　·　nW·cm⁻²·sr⁻¹</p></div></header>
+<p id="loading">正在载入本地数据。请使用支持 DecompressionStream 的新版浏览器。</p>
+<div hidden id="app">
+<nav><button id="a3" aria-pressed="true">A3 月合成</button><button id="a4" aria-pressed="false">A4 年合成</button>
+<label>位置 <select id="area"></select></label>
+<button id="reset">返回全市</button><button id="save">导出序列 CSV</button></nav>
+<div class="layout">
+<section>
+<div class="row"><h2 id="first"></h2><select id="layer" aria-label="图层">
+<option value="light">合成亮度</option><option value="change">同比差值</option>
+<option value="slope">五年斜率</option><option value="support">有效月份数</option></select></div>
+<canvas id="map" width="780" height="791" tabindex="0" aria-label="点击选点，方向键移动。北向上"></canvas>
+<div class="legend"><span id="lo"></span><span id="ramp"></span><span id="hi"></span><span id="unit"></span></div>
+<p id="pointer" class="hint"></p>
+<div class="row"><label><input id="byArea" type="checkbox"> 按行政区选取</label><small>北向上　·　灰色为无估计</small></div>
+<p id="mapnote" class="hint"></p>
+</section>
+<section>
+<div class="row"><h2 id="label"></h2><small id="src"></small></div><div id="metrics"></div>
+<div class="row"><button id="back" aria-label="前一期">‹</button><b id="period"></b><input id="time" type="range" min="0" max="59" value="59" aria-label="时间"><button id="next" aria-label="后一期">›</button></div>
+<p id="legend" class="hint"></p>
+<canvas id="chart" aria-label="时间序列"></canvas>
+<div class="row"><b id="barTitle"></b><small>点击曲线或柱形切换日期</small></div>
+<canvas id="bar" aria-label="覆盖"></canvas>
+<div id="detail"></div><p id="note" class="hint"></p>
+</section></div>
+<section id="trend">
+<div class="row"><h2>区域年变化率</h2><small>单位　nW·cm⁻²·sr⁻¹·年⁻¹　/　点击区名查看对应曲线</small></div>
+<div class="scroll">
+<table><thead><tr><th>区域</th><th>同月共同像元范围</th><th>A3 同月斜率</th><th>95% 条件区间</th><th>60 个月固定像元</th><th>A3 固定区斜率</th><th>A4 固定区斜率</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<p class="hint">A3 以历月分组，比较不同年份同一月份，取全部年度对斜率的中位数。区间由五个完整年度块的 120 种排列反演，依赖去趋势后年度可交换的假设。仅五年，结果用于本时段描述与敏感性分析。</p>
+</section>
+<footer>仅采用质量码 0、有效观测数大于零、辐亮度非负且有限的合成像元。填补和低质量值不进入曲线。图面截色不改变 CSV。示例区域按像元中心等权统计，产品间的差异不能单独解释成经济或照明事件。</footer>
+</div></main>
+<script>
+"use strict";
+const data=@@DATA@@;
+const $=id=>document.getElementById(id), [H,W]=data.shape, N=H*W, A={};
+const names=['NYC',...Object.values(data.labels)], labels=['纽约全市','曼哈顿','布朗克斯','布鲁克林','皇后区','斯塔滕岛','自由像元'];
+const f=v=>v!==null&&v!==''&&Number.isFinite(+v)?(+v).toFixed(2):'—';
+const opt=v=>v===undefined||v===null||v===''?null:+v;
+const light=['#101a30','#3d2957','#873a67','#c85952','#f6a056','#fff5bd'];
+const change=['#224b91','#5493c5','#afd3e3','#f4f3e8','#fbc68f','#da6538','#922f21'];
+const support=['#122a45','#15547c','#168088','#7fc5a3','#fff1bf'];
+let annual=false, area=0, pos=59, p=56*W+70, current,series,tooltip;
+const prefix=()=>annual?'a':'m', temporal=()=>annual?'annual':'monthly';
+const selected=()=>area===6, field=()=>annual?'sen_a4':'sen_a3', delay=()=>annual?1:12;
+const dateAt=i=>annual?String(2020+i):String(2020+Math.floor(i/12))+'-'+String(i%12+1).padStart(2,'0');
+function center(i){return [data.extent[0]+(i%W+.5)/240,data.extent[3]-(Math.floor(i/W)+.5)/240]}
+function coord(i){return center(i).map(v=>v.toFixed(5)+'°').join('  ')}
+function scalar(i,t){
+ const j=t*N+i, y=A[temporal()][j];
+ return Number.isFinite(y)?y:null;
+}
+function fill(z,v){
+ const i=Math.max(0,Math.min(255,Math.round(v*255)));
+ return Number.isFinite(v)?z[i]:'#9aa6b0';
+}
+function ramp(colors){
+ const triplets=colors.map(v=>[1,3,5].map(i=>parseInt(v.slice(i,i+2),16)));
+ return Array.from({length:256},(_,i)=>{
+  const j=i*(colors.length-1)/255,a=Math.floor(j),b=Math.ceil(j);
+  return 'rgb('+triplets[a].map((m,k)=>Math.round(m+(triplets[b][k]-m)*(j-a))).join(',')+')';
+ });
+}
+function inspect(i){
+ const c=A.codes[i];
+ return coord(i)+'　'+(c?labels[c]:'五区之外')+'　'+f(current[i]);
+}
+function drawMap(){
+ const c=$('map'), ctx=c.getContext('2d'), dx=c.width/W,dy=c.height/H, k=$('layer').value;
+ const split=['change','slope'].includes(k), high=k==='support'?60:data.levels[k], low=split?-high:0;
+ const colorList=split?change:k==='support'?support:light, colors=ramp(colorList);
+ $('ramp').style.background='linear-gradient(90deg,'+colorList.join(',')+')';
+ $('lo').textContent=low+(split?' 及以下':'');$('hi').textContent=high+(k==='support'?'':' 及以上');
+ $('unit').textContent=k==='support'?'月':k==='slope'?'nW·cm⁻²·sr⁻¹·年⁻¹':'nW·cm⁻²·sr⁻¹';
+ $('first').textContent=k==='support'?'A3 月覆盖':k==='slope'?(annual?'A4':'A3')+' 年变化率':dateAt(pos);
+ $('mapnote').textContent=({light:'全时段共用亮度色阶。',support:'五区内 60 个月中达到质量标准的次数。',slope:'两产品同位置对照。每个历月须至少 4 年有效，A4 须 5 年都有效。蓝减红增。',change:pos<delay()?'缺少上年对照。':'本期减上一年同期，仅使用两期都合格的位置。蓝减红增。'})[k]+' 白线标记五区边界。';
+ current=new Float64Array(N);
+ for(let i=0;i<N;i++){
+  const a=scalar(i,pos),b=scalar(i,pos-delay());
+  let v=k==='support'?(A.codes[i]?A.support[i]:null):k==='slope'?A[field()][i]:k==='change'?(a===null||b===null?null:a-b):a;
+  current[i]=v===null?NaN:v;
+  const x=i%W*dx,y=Math.round(Math.floor(i/W)*dy),h=Math.round((Math.floor(i/W)+1)*dy)-y;
+  ctx.fillStyle=fill(colors,(current[i]-low)/(high-low));ctx.fillRect(x,y,dx,h);
+  if(!selected()&&(area===0?!A.codes[i]:A.codes[i]!==area)){
+   ctx.fillStyle='rgba(10,25,42,.66)';ctx.fillRect(x,y,dx,h);
+  }
+ }
+ ctx.beginPath();
+ for(let i=0;i<N;i++){
+  const x=i%W*dx,y=Math.floor(i/W)*dy;
+  if(x&&A.codes[i-1]!==A.codes[i]){ctx.moveTo(x,y);ctx.lineTo(x,y+dy)}
+  if(y&&A.codes[i-W]!==A.codes[i]){ctx.moveTo(x,y);ctx.lineTo(x+dx,y)}
+ }
+ ctx.strokeStyle='rgba(255,255,255,.66)';ctx.lineWidth=1;ctx.stroke();
+ if(selected()){
+  ctx.beginPath();ctx.arc((p%W+.5)*dx,(Math.floor(p/W)+.5)*dy,11,0,Math.PI*2);
+  ctx.strokeStyle='#142635';ctx.lineWidth=7;ctx.stroke();ctx.strokeStyle='white';ctx.lineWidth=3;ctx.stroke();
+ }
+ tooltip=selected()?inspect(p):'点击像元提取序列，方向键微调位置。';$('pointer').textContent=tooltip;
+}
+function rows(){
+ if(selected())return Array.from({length:annual?5:60},(_,i)=>{
+  const j=i*N+p,v=scalar(p,i),prev=scalar(p,i-delay()),n=A[prefix()+'c'][j],q=A[prefix()+'q'][j];
+  return {period:dateAt(i),lon:center(p)[0],lat:center(p)[1],value:v,quality:q===255?null:q,count:n===65535?null:n,yoy:v===null||prev===null?null:v-prev};
+ });
+ return data[temporal()].filter(r=>r.region===names[area]);
+}
+function charts(){
+ const values=series.map(r=>opt(selected()?r.value:annual?r.fixed_median:r.calendar_median));
+ const ref=selected()?[]:series.map(r=>opt(annual?r.median:r.fixed_median));
+ const bars=series.map(r=>selected()?r.count:+r.valid/+r.pixels);
+ $('barTitle').textContent=selected()?'官方合成观测数':'当期合格像元比例';
+ $('legend').textContent=selected()?'绿点为质量合格的合成值，缺测处断开。':annual?'绿色为五年固定位置，橙色为当年合格位置。':'绿色为各历月跨年共同位置，橙色为 60 个月固定位置。';
+ for(const key of ['chart','bar']){
+  const el=$(key), w=el.clientWidth,h=el.clientHeight,d=window.devicePixelRatio||1;
+  el.width=w*d;el.height=h*d;
+  const ctx=el.getContext('2d');ctx.scale(d,d);
+  const n=series.length,dx=(w-56)/n,bar=key==='bar';
+  const hi=bar?(selected()?Math.max(1,...bars):1):Math.max(1,...values,...ref)*1.08;
+  const x=i=>44+(i+.5)*dx, y=v=>h-23-(h-36)*v/hi;
+  ctx.font='11px Segoe UI, sans-serif';ctx.textAlign='right';
+  for(let j=0;j<=(bar?1:4);j++){
+   const v=j*hi/(bar?1:4);
+   ctx.fillStyle='#e4eaed';ctx.fillRect(44,y(v),w-56,1);
+   ctx.fillStyle='#58707f';ctx.fillText(bar&&!selected()?Math.round(v*100)+'%':v.toFixed(hi<10?1:0),38,y(v)+4);
+  }
+  ctx.textAlign='center';
+  for(let a=0;a<5;a++){
+   const i=annual?a:a*12+5.5;
+   if(!annual){ctx.fillStyle='#dde4e7';ctx.fillRect(x(a*12)-dx/2,y(hi),1,y(0)-y(hi))}
+   ctx.fillStyle='#58707f';ctx.fillText(2020+a,x(i),h-5);
+  }
+  ctx.fillStyle='#668193';ctx.fillRect(x(pos),6,1,y(0)-6);
+  function drawLine(items,color,offset){
+   ctx.fillStyle=color;ctx.strokeStyle=color;ctx.lineWidth=1.8;
+   items.forEach((v,i)=>{
+    if(v===null)return;
+    if(i>0&&items[i-1]!==null){ctx.beginPath();ctx.moveTo(x(i-1)+offset,y(items[i-1]));ctx.lineTo(x(i)+offset,y(v));ctx.stroke()}
+    ctx.beginPath();ctx.arc(x(i)+offset,y(v),annual?3.8:2.15,0,Math.PI*2);ctx.fill();
+   });
+  }
+  if(!bar){drawLine(ref,'#ce662f',annual?2:0);drawLine(values,'#036e62',annual?-2:0)}
+  else bars.forEach((v,i)=>{ctx.fillStyle='#337997';if(v!==null)ctx.fillRect(x(i)-.31*dx,y(v),.62*dx,y(0)-y(v))});
+  el.onclick=ev=>show(Math.floor((ev.clientX-el.getBoundingClientRect().left-44)/dx));
+ }
+}
+function table(){
+ $('rows').replaceChildren();
+ names.forEach((name,i)=>{
+  const [a,b,c]=['A3_calendar','A3_fixed','A4_fixed'].map(k=>data.estimates.find(r=>r.region===name&&r.series===k));
+  const row=$('rows').insertRow();row.classList.toggle('chosen',i===area);
+  const btn=document.createElement('button');btn.textContent=labels[i];btn.onclick=()=>choose(i);row.insertCell().append(btn);
+  for(const item of [a.min_pixels+' – '+a.max_pixels,f(a.sen),f(a.lower95)+' 至 '+f(a.upper95),b.min_pixels,f(b.sen),f(c.sen)])row.insertCell().textContent=item;
+ });
+}
+function show(i){
+ pos=Math.min(annual?4:59,Math.max(0,i));
+ $('time').max=annual?4:59;$('time').value=pos;$('period').textContent=dateAt(pos);
+ $('back').disabled=pos===0;$('next').disabled=pos===(annual?4:59);
+ $('label').textContent=selected()?coord(p):labels[area];
+ $('src').textContent=annual?'VNP46A4　·　年':'VNP46A3　·　月';
+ series=rows();
+ const r=series[pos],badge=(k,v)=>'<div><small>'+k+'</small><b>'+v+'</b></div>';
+ if(selected()){
+  $('metrics').innerHTML=badge('合格亮度',f(r.value))+badge('同比差值',f(r.yoy))+badge('官方观测数',r.count??'—');
+  $('detail').textContent='质量码 '+(r.quality??'缺测')+'　·　当前像元在对照范围内的年变化率 '+f(A[field()][p])+'。';
+  $('note').textContent='0 为良好，1 为较差，2 为填补。零次观测时不计算。年变化率只显示两产品共同范围内的结果。';
+ }else{
+  $('metrics').innerHTML=badge(annual?'五年固定中位数':'同月共同中位数',f(annual?r.fixed_median:r.calendar_median))+badge('配对同比差',f(r.yoy_paired))+badge('当期合格像元',r.valid);
+  $('detail').textContent=annual?'五年固定位置 '+r.fixed_pixels+' 个，逐年使用同一组像元。':'同月共同位置 '+r.calendar_pixels+' 个，全部 60 个月共同位置 '+r.fixed_pixels+' 个。';
+  $('note').textContent='同比差取本期与上年同期各像元差值的中位数，使用两期共同位置 '+(r.yoy_pixels||'—')+' 个。横轴按产品标签排列。';
+ }
+ drawMap();charts();table();
+}
+function choose(i){area=i;$('area').value=String(i);show(pos)}
+function toggle(v){
+ if(v===annual)return;
+ annual=v;
+ $('a3').setAttribute('aria-pressed',String(!v));$('a4').setAttribute('aria-pressed',String(v));
+ show(v?Math.floor(pos/12):pos*12+11);
+}
+function save(){
+ const keys=Object.keys(series[0]),text=[keys.join(','),...series.map(r=>keys.map(k=>r[k]).join(','))].join('\r\n')+'\r\n';
+ const a=document.createElement('a');a.download=(annual?'VNP46A4_':'VNP46A3_')+(selected()?'pixel_'+p:names[area])+'_2020-24.csv';
+ a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2500);
+}
+async function init(){
+ for(const [name,s] of Object.entries(data.arrays)){
+  const buffer=Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const stream=new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const T=name.startsWith('sen_')?Float64Array:['monthly','annual'].includes(name)?Float32Array:['ac','mc'].includes(name)?Uint16Array:Uint8Array;
+  A[name]=new T(await new Response(stream).arrayBuffer());delete data.arrays[name];
+ }
+ labels.forEach((v,k)=>$('area').add(new Option(v,k)));
+ $('area').onchange=()=>choose(+$('area').value);
+ $('layer').onchange=drawMap;$('reset').onclick=()=>choose(0);
+ $('time').oninput=()=>show(+$('time').value);
+ $('a3').onclick=()=>toggle(false);$('a4').onclick=()=>toggle(true);
+ $('back').onclick=()=>show(pos-1);$('next').onclick=()=>show(pos+1);$('save').onclick=save;
+ const map=$('map');
+ function at(e){
+  const r=map.getBoundingClientRect();
+  return Math.max(0,Math.min(H-1,Math.floor((e.clientY-r.top)*H/r.height)))*W+Math.max(0,Math.min(W-1,Math.floor((e.clientX-r.left)*W/r.width)));
+ }
+ map.onpointermove=e=>$('pointer').textContent=inspect(at(e));map.onpointerleave=()=>$('pointer').textContent=tooltip;
+ map.onclick=e=>{p=at(e);choose($('byArea').checked&&A.codes[p]?A.codes[p]:6)};
+ map.onkeydown=e=>{
+  if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();
+  const x=p%W+(e.key==='ArrowRight')-(e.key==='ArrowLeft'),y=Math.floor(p/W)+(e.key==='ArrowDown')-(e.key==='ArrowUp');
+  if(x>=0&&y>=0&&x<W&&y<H){p=y*W+x;choose(6)}
+ };
+ $('app').hidden=false;show(59);$('loading').hidden=true;window.onresize=charts;
+}
+init().catch(e=>{$('loading').textContent='无法载入数据。'+e.message;console.error(e)});
+</script></body></html>

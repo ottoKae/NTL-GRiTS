@@ -221,3 +221,44 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local pipeline inputs, credentials and generated stores
+.venv/
+.test-tmp/
+.env.*
+*.local.*
+.netrc
+_netrc
+*.pem
+*.key
+credentials/
+private/
+config/local/
+BlackMarble_5200_Batch_Download(1).py
+*.py[cod]
+outputs/
+data/
+logs/
+*.hdf5
+*.h5
+*.part
+*.nlt.validator
+pilot.json
+pilot.csv
+*.zarr/
+_download_logs/
+inventory_*.csv
+inventory.csv
+directories.csv
+scope.json
+failures.csv
+.*.lock
+failures_*.csv
+catalog.parquet
+selection.json
+checksums.json
+index.parquet
+release.json
+summary.json
+periods.csv
+gaps.csv

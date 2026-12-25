@@ -1,0 +1,13 @@
+id,label,category,lon,lat
+M1,Times Square,Commercial core,-73.9851,40.7580
+M2,Grand Central,Commercial core,-73.9772,40.7527
+R1,Park Slope,Residential area,-73.9774,40.6692
+R2,Midwood,Residential area,-73.9532,40.6228
+A1,JFK Terminal 4,Airport,-73.7822,40.6449
+A2,JFK Terminal 8,Airport,-73.7900,40.6478
+I1,Red Hook,Port district,-74.010417,40.68125
+I2,Sunset Park,Port district,-74.0135,40.6536
+P1,Great Lawn,Urban park,-73.9667,40.7812
+P2,North Meadow,Urban park,-73.9585,40.7925
+W1,Upper Bay,Open water,-74.0470,40.6535
+W2,Lower Bay,Open water,-74.0340,40.5320

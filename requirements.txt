@@ -1,0 +1,6 @@
+filelock>=3.16,<4
+h5py>=3.12,<4
+numpy>=2,<3
+pyarrow>=18
+xarray>=2025.3
+zarr>=3.1,<4

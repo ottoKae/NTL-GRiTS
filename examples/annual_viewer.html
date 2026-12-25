@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>夜光数据立方体 · NLT-GRiTS</title>
+<style>
+:root{--ink:#142439;--soft:#506478;--teal:#00695e;--line:#dce3e7;--pale:#edf2f5;--purple:#70569a;--orange:#b44617}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#f3f6f6;font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1360px;margin:auto;padding:30px 4% 20px}
+header,.heading,.toolbar,.legend,.bar,.status,.foot{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+header{margin-bottom:23px}.brand{font-weight:750;letter-spacing:1.7px;color:var(--teal);font-size:12px}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,3vw,34px);letter-spacing:.02em}h2{font-size:18px;line-height:1.4}
+small,.hint,.foot{color:var(--soft);font-size:13px}.hint{margin-top:6px}
+section{background:white;border:1px solid var(--line);border-radius:15px;min-width:0;padding:22px}
+#layout{display:grid;grid-template-columns:minmax(335px, .86fr) minmax(0,1.55fr);gap:20px}
+[hidden]{display:none!important}#day{width:100%;margin:12px 0 0;accent-color:var(--teal)}#stamp{font-weight:600;color:var(--teal)}label{cursor:pointer}input{accent-color:var(--teal);vertical-align:middle}
+select,button{background:white;font:inherit;color:var(--ink);cursor:pointer;border:1px solid #c6d2d9;border-radius:7px;padding:6px 12px}
+button:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid #efad4c;outline-offset:2px}
+button:hover,select:hover{border-color:var(--teal)}
+button:disabled{opacity:.45}#export{color:white;background:var(--teal);border-color:var(--teal);font-weight:600;padding:9px 16px}
+#frame{position:relative;margin:16px auto;line-height:0}
+#map{image-rendering:pixelated;width:100%;cursor:crosshair;display:block}
+#pin{position:absolute;transform:translate(-50%,-50%);height:16px;width:16px;border:2px solid white;border-radius:50%;box-shadow:0 0 0 2px var(--ink), inset 0 0 0 1px var(--ink);pointer-events:none}
+.bar{gap:9px;color:var(--soft);font-size:12px}#scale{flex:1;height:9px;border-radius:2px}
+#location{letter-spacing:.03em;color:var(--teal);font-weight:600;font-size:14px}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border-block:1px solid var(--line);margin:17px 0;padding:15px 0}
+#stats div{padding-left:15px;border-left:1px solid var(--line)}
+#stats div:first-child{padding-left:0;border:0}strong{font-size:26px;font-weight:650;display:block}
+.toolbar{margin:20px 0 9px}#plot{display:block;width:100%;height:240px;touch-action:pan-y;cursor:crosshair}
+.legend{font-size:12px;color:var(--soft);justify-content:start;gap:8px 16px}.legend b{margin-right:5px;font-size:15px}
+.status{justify-content:start;background:var(--pale);border-radius:7px;padding:9px 13px;font-size:13px;margin-top:10px;min-height:44px}
+.foot{gap:6px;margin:17px 0}.foot p{max-width:79ch}
+.instructions{margin-top:16px;padding-top:13px;border-top:1px solid var(--line);font-size:12px;color:var(--soft)}
+#load{background:#fff1ce;padding:10px;border-radius:8px;margin-bottom:16px}
+@media(max-width:910px){#layout{grid-template-columns:1fr}main{max-width:640px;padding:18px 14px}section{padding:17px}#plot{height:212px}#stats div{padding-left:8px}#stats{gap:4px}strong{font-size:21px}small{font-size:12px}#location{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><div class="brand">NLT-GRiTS　 /　 NASA BLACK MARBLE　 /　 VNP46A2</div>
+<h1 id="title">夜光数据立方体</h1><p class="hint" id="coverage"></p></div>
+<button id="export" disabled>导出此像元全年 CSV ↓</button>
+</header>
+<div id="load" role="status">正在读取内嵌的原生像元数据…</div>
+<div id="layout">
+<section>
+<div class="heading"><select id="layer" aria-label="地图变量"><option value="month">月度中位数</option><option value="day">当日反演</option><option value="qa">当日质量</option></select><select id="month" aria-label="地图月份"></select></div>
+<div id="dateChoice" hidden><input id="day" type="range" min="1" value="1" max="31" aria-label="选择日期"><span id="stamp"></span></div>
+<p class="hint">点击地图选取像元，也可以用方向键微调。</p>
+<div id="frame"><canvas id="map" tabindex="0" aria-label="月度中位数地图，北向上"></canvas><div id="pin"></div></div>
+<div id="ramp" class="bar"><span>0</span><div id="scale"></div><span id="max"></span></div>
+<div class="legend" id="qaKey" hidden><span><b style="color:#00695e">■</b>高质量</span><span><b style="color:#eba447">■</b>其他反演</span><span><b style="color:#8881bf">■</b>仅填补</span><span><b style="color:#d9e0e7">■</b>两层缺测</span></div>
+<div class="hint" id="support"></div>
+<p id="how" class="instructions"></p>
+</section>
+<section>
+<div class="heading"><div><h2>样点时间序列</h2><div id="location" aria-live="polite"></div></div><button id="reset">回到初始点</button></div>
+<div id="stats">
+<div><small>全年高质量天数</small><strong id="hq"></strong></div>
+<div><small>全年仅填补天数</small><strong id="gap"></strong></div>
+<div><small id="label"></small><strong id="median"></strong></div>
+</div>
+<div class="toolbar">
+<b>辐亮度　<small>nW·cm⁻²·sr⁻¹</small></b>
+<select id="range" aria-label="时间范围"><option value="year">查看全年</option><option value="month">放大所选月</option></select>
+</div>
+<div class="legend">
+<span><b style="color:var(--teal)">●</b>高质量反演</span>
+<span><b>○</b>其他反演</span>
+<label><input id="showGap" type="checkbox" checked> <b style="color:var(--purple)">×</b>仅填补</label>
+<span><b style="color:#c9d4dd">■</b>无源文件</span>
+</div>
+<canvas id="plot" tabindex="0" aria-label="按日辐亮度，左右键逐日查值"></canvas>
+<div id="inspect" class="status" aria-live="polite"></div>
+<p class="hint">在图上移动或点按可查看当天记录。仅填补值不参加月度统计。导出包含全年日历、反演、官方填补层及强制质量标志。</p>
+</section>
+</div>
+<div class="foot"><p id="note"></p><span>本地交互图 · 数据已内嵌</span></div>
+</main>
+<script id="study" type="application/json">@@STUDY@@</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const study=JSON.parse(el("study").textContent);
+const {year,width:W,height:H,point,transform:T,tile_id:tile}=study.meta;
+const P=W*H, map=el("map"), chart=el("plot");
+const iso=t=>new Date(t).toISOString().slice(0,10);
+const epoch=Date.parse(String(year).padStart(4,"0")+"-01-01T00:00:00Z");
+const tags=new Map(study.dates.map((d,i)=>[d,i]));
+const days=[];
+for(let i=0;i<366;i++){
+  const d=iso(epoch+i*86400000);
+  if(+d.slice(0,4)!==year) break;
+  days.push({date:d,month:+d.slice(5,7),t:tags.get(d)});
+}
+let row=point.window_row,col=point.window_col,month=+study.dates[0].slice(5,7);
+let pixel=[],visible=[],selected=0,rad,gap,qa,maps;
+const clamp=(v,n)=>Math.min(Math.max(v,0),n-1);
+const valid=x=>Number.isFinite(x)&&x>=0;
+const show=x=>!valid(x)?"—":x>0&&x<0.005?x.toPrecision(3):x.toFixed(2);
+const coord=()=>[(T[2]+(col+.5)*T[0]).toFixed(6),(T[5]+(row+.5)*T[4]).toFixed(6)];
+async function unpack(key,Type){
+  const raw=atob(study.arrays[key]);
+  const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Type(await new Response(stream).arrayBuffer());
+}
+const layer=el("layer"),slider=el("day");
+const quality=[[0,105,94],[235,164,71],[136,129,191],[217,224,231]];
+function state(v,g,q){
+  return valid(v)?(q===0?0:1):valid(g)?2:3;
+}
+function drawMap(){
+  const ctx=map.getContext("2d"), image=ctx.createImageData(W,H);
+  const monthly=layer.value==="month",categorical=layer.value==="qa";
+  const tag=days.filter(d=>d.month===month);
+  slider.max=tag.length;
+  const {t,date}=tag[slider.value-1];
+  const missing=!monthly&&t===undefined;
+  el("dateChoice").hidden=monthly;
+  el("stamp").textContent=date+(missing?"　无源文件":"");
+  el("ramp").hidden=categorical;
+  el("qaKey").hidden=!categorical||missing;
+  let n=0;
+  const cap=study.bounds.vmax;
+  for(let i=0;i<P;i++){
+    const k=t*P+i;
+    const v=monthly?maps[(month-1)*P+i]:rad[k];
+    const ok=valid(v),status=state(rad[k],gap[k],qa[k]);
+    let rgb=ok?study.colors[clamp(Math.floor(256*v/cap),256)]:quality[3];
+    if(categorical)rgb=missing?quality[3]:quality[status];
+    if(categorical?status===0:ok)n++;
+    image.data.set([...rgb,255],i*4);
+  }
+  ctx.putImageData(image,0,0);
+  const label=monthly?month+" 月合格像元":categorical?"高质量像元":"有反演的像元";
+  el("support").textContent=missing?"所选日期未收入本地清单":label+" "+n.toLocaleString()+" / "+P.toLocaleString()+"（"+(100*n/P).toFixed(1)+"%）";
+  el("how").textContent=monthly?"每像元至少 5 天为高质量，且 1–15 日和 16 日至月底各有观测。灰色表示未满足条件。各月共用色阶，单位为 nW·cm⁻²·sr⁻¹。":categorical?"质量分类依据当日反演、填补层及强制质量标志。移动滑块切换日期。":"当日辐亮度，单位为 nW·cm⁻²·sr⁻¹。灰色表示缺少有效反演。色阶与月图相同，填补值不参与显示。";
+}
+function choose(){
+  el("pin").style.left=(col+.5)/W*100+"%";
+  el("pin").style.top=(row+.5)/H*100+"%";
+  el("location").textContent=coord().map(x=>x+"°").join("，");
+  const p=row*W+col;
+  pixel=days.map(({date,t,month})=>{
+    if(t===undefined) return {date,month,status:4};
+    const k=t*P+p, v=rad[k], g=gap[k], q=qa[k];
+    const status=state(v,g,q);
+    return {date,month,status,v,g,q,y:status===2?g:v};
+  });
+  el("hq").textContent=pixel.filter(d=>d.status===0).length;
+  el("gap").textContent=pixel.filter(d=>d.status===2).length;
+  el("label").textContent=month+" 月中位数";
+  el("median").textContent=show(maps[(month-1)*P+p]);
+  visible=el("range").value==="year"?pixel:pixel.filter(d=>d.month===month);
+  selected=visible.findIndex(d=>d.month===month&&d.status===0);
+  if(selected<0) selected=visible.findIndex(d=>d.month===month);
+  if(layer.value!=="month")selectDay();
+  else chartDraw();
+}
+function selectDay(){
+  selected=visible.findIndex(d=>d.month===month&&+d.date.slice(-2)===+slider.value);
+  chartDraw();
+}
+function chartDraw(){
+  const w=chart.clientWidth,h=chart.clientHeight,dpr=window.devicePixelRatio||1;
+  chart.width=w*dpr;chart.height=h*dpr;
+  const ctx=chart.getContext("2d");ctx.scale(dpr,dpr);
+  const left=43, top=17, bottom=h-32, step=(w-left-9)/visible.length;
+  const x=i=>left+step*(i+.5);
+  const gapVisible=el("showGap").checked;
+  const hi=Math.max(1,...visible.map(d=>d.status<2||(gapVisible&&d.status===2)?d.y:0));
+  const tick=Math.pow(10,Math.floor(Math.log10(hi/4)));
+  const unit=Math.ceil(hi/4/tick)*tick;
+  const y=v=>bottom-(bottom-top)*v/(unit*4);
+  ctx.font="12px Segoe UI, sans-serif";
+  visible.forEach((d,i)=>{
+    if(d.status===4){
+      ctx.fillStyle="#e5ebf0";ctx.fillRect(x(i)-step*.5,top,step+.1,bottom-top);
+    }
+  });
+  ctx.textAlign="right";ctx.textBaseline="middle";
+  for(let i=0;i<=4;i++){
+    const v=unit*i;
+    ctx.fillStyle="#52677b";ctx.fillText(+v.toFixed(2),left-7,y(v));
+    ctx.fillStyle="#dce3e7";ctx.fillRect(left,y(v),w-left-8,1);
+  }
+  ctx.textAlign="center";
+  const full=visible.length>31;
+  visible.forEach((d,i)=>{
+    const day=+d.date.slice(-2);
+    if(full?day===15&&(w>430||d.month%2===1):(day===1||day%5===0)){
+      ctx.fillStyle="#506478";ctx.fillText(full?d.month+"月":day,x(i),h-11);
+    }
+  });
+  ctx.fillStyle="#b44617";ctx.fillRect(x(selected),top,1,bottom-top);
+  visible.forEach((d,i)=>{
+    if(d.status>2||(d.status===2&&!gapVisible))return;
+    const cx=x(i),cy=y(d.y),r=i===selected?5:full?2.3:4;
+    ctx.beginPath();ctx.lineWidth=1.35;
+    if(d.status===2){
+      ctx.strokeStyle=full&&i!==selected?"#70569a88":"#70569a";ctx.moveTo(cx-r,cy-r);ctx.lineTo(cx+r,cy+r);
+      ctx.moveTo(cx+r,cy-r);ctx.lineTo(cx-r,cy+r);ctx.stroke();
+    }else{
+      ctx.arc(cx,cy,r,0,Math.PI*2);
+      if(!d.status){ctx.fillStyle="#00695e";ctx.fill();}
+      else{ctx.strokeStyle="#142439";ctx.stroke();}
+    }
+  });
+  const d=visible[selected];
+  const state=["高质量反演","其他反演","仅填补","两层均缺测","无源文件"][d.status];
+  el("inspect").textContent=d.date+"　"+state+(d.status===4?"":"　反演 "+show(d.v)+"　填补层 "+show(d.g)+"　QA "+(d.q===255?"—":d.q));
+}
+function download(){
+  // Keep finite non-fill source values. Quality classification applies separately.
+  const raw=v=>Number.isFinite(v)&&v!==study.radiance_fill?v:"";
+  const lines=["date,source,ntl,ntl_gap_filled,mandatory_qa,high_quality,lon_center,lat_center"];
+  for(const d of pixel){
+    const cells=d.status===4?["False","","","",""]:["True",raw(d.v),raw(d.g),d.q===255?"":d.q,d.status===0?"True":"False"];
+    lines.push([d.date,...cells,...coord()].join(","));
+  }
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([lines.join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"}));
+  a.download="A2_"+tile+"_"+year+"_r"+(row+study.meta.row_slice[0])+"_c"+(col+study.meta.col_slice[0])+".csv";
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+async function init(){
+  const name=study.name||tile;
+  document.title=el("title").textContent=name+" · "+year+" 年夜光";
+  el("coverage").textContent=tile+"　/　15″ 原生网格　/　"+W+" × "+H+" 像元　/　"+study.dates.length+" 天有文件，"+(days.length-study.dates.length)+" 天无文件";
+  el("note").textContent="高质量要求当日反演有限且非负，强制质量标志为 0。图表日期为产品标签日。";
+  [rad,gap,qa,maps]=await Promise.all([unpack("rad",Float32Array),unpack("gap",Float32Array),unpack("qa",Uint8Array),unpack("maps",Float32Array)]);
+  map.width=W;map.height=H;
+  el("frame").style.maxWidth=Math.round(440*W/H)+"px";
+  for(let n=1;n<=12;n++)el("month").add(new Option(n+" 月",n));
+  el("month").value=month;
+  el("max").textContent=study.bounds.ticks===null?"≥ "+study.bounds.vmax.toFixed(2):study.bounds.ticks.length?"全部为零":"无合格像元";
+  el("scale").style.background=study.bounds.ticks===null?"linear-gradient(to right,"+study.colors.map(c=>"rgb("+c+")").join(",")+")":study.bounds.ticks.length?"#000004":"#d9e0e7";
+  map.onclick=e=>{
+    const box=map.getBoundingClientRect();
+    col=clamp(Math.floor(W*(e.clientX-box.left)/box.width),W);
+    row=clamp(Math.floor(H*(e.clientY-box.top)/box.height),H);
+    choose();
+  };
+  map.onkeydown=e=>{
+    if(!e.key.startsWith("Arrow"))return;
+    e.preventDefault();
+    row=clamp(row+(e.key==="ArrowDown")-(e.key==="ArrowUp"),H);
+    col=clamp(col+(e.key==="ArrowRight")-(e.key==="ArrowLeft"),W);
+    choose();
+  };
+  el("month").onchange=()=>{month=+el("month").value;drawMap();choose();};
+  el("showGap").onchange=chartDraw;
+  layer.onchange=()=>{
+    if(layer.value!=="month"&&visible[selected].month===month)slider.value=+visible[selected].date.slice(-2);
+    drawMap();choose();
+  };
+  slider.oninput=()=>{drawMap();selectDay();};
+  el("range").onchange=choose;
+  el("reset").onclick=()=>{row=point.window_row;col=point.window_col;choose();};
+  chart.onpointerdown=chart.onpointermove=e=>{
+    const box=chart.getBoundingClientRect();
+    const i=clamp(Math.floor((e.clientX-box.left-43)/(box.width-52)*visible.length),visible.length);
+    if(i!==selected){selected=i;chartDraw();}
+    if(e.type==="pointerdown"&&layer.value!=="month"){
+      month=visible[i].month;
+      el("month").value=month;
+      slider.max=days.filter(d=>d.month===month).length;
+      slider.value=+visible[i].date.slice(-2);
+      drawMap();choose();
+    }
+  };
+  chart.onkeydown=e=>{
+    if(!["ArrowLeft","ArrowRight"].includes(e.key))return;
+    e.preventDefault();
+    selected=clamp(selected+(e.key==="ArrowRight"?1:-1),visible.length);chartDraw();
+  };
+  window.addEventListener("resize",chartDraw);
+  drawMap();choose();
+  el("export").onclick=download;
+  el("export").disabled=false;
+  el("load").hidden=true;
+}
+init().catch(e=>{
+  el("load").textContent="无法解压内嵌数据。请使用支持 DecompressionStream 的新版浏览器打开原始 HTML 文件。";
+  console.error(e);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nltgrits"
+description = "Native-grid time series for NASA Black Marble Collection 2"
+readme = "README.md"
+dynamic = ["version", "dependencies"]
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: GIS",
+]
+
+[project.urls]
+Repository = "https://github.com/ottoKae/NTL-GRiTS"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.14", "build>=1.2"]
+download = ["requests>=2.32,<3"]
+plot = ["matplotlib>=3.9,<4"]
+analysis = ["matplotlib>=3.9,<4", "statsmodels>=0.14.4,<0.15", "tzdata>=2024.1"]
+notebooks = ["nbformat>=5.10", "nbclient>=0.10", "ipykernel>=6.29"]
+
+[project.scripts]
+nltgrits = "nltgrits.__main__:main"
+
+[tool.setuptools]
+packages = ["nltgrits"]
+include-package-data = false
+
+[tool.setuptools.dynamic]
+version = {attr = "nltgrits.__version__"}
+dependencies = {file = ["requirements.txt"]}
+
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
