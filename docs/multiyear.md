@@ -19,7 +19,7 @@
 | VNP46A3 | 2020 年 1 月至 2024 年 12 月，60 个标签 | 月度对照、季节分解、同月跨年变化 |
 | VNP46A4 | 2020 至 2024 年，5 个年度标签 | 年度对照和同位置五年变化 |
 
-先按 [2024 年窗口实验](nyc.md) 准备 A2 的 `window` 和 `boundary/boroughs.geojson`。另外三类产品用 [CMR 检索接口](https://cmr.earthdata.nasa.gov/search/site/docs/search/api.html) 查询 LAADS 的版本 2 数据。按生产者文件名和空间时间条件交叉核对。实验清单 `inputs/sources.csv` 保留产品名称、CMR 记录、标准 LAADS 路径、标签日、大小、原件 MD5 和根目录别名，下载方法见[目录和下载](download.md)。下载器使用三列投影 `relative_path,size_bytes,url`。全表用于离线运行，文件名中必须有正确的产品、年积日、瓦片、集合号和生产时刻。
+先按 [2024 年窗口实验](nyc.md) 准备 A2 的 `window` 和 `boundary/boroughs.geojson`。另外三类产品用 [CMR 检索接口](https://cmr.earthdata.nasa.gov/search/site/docs/search/api.html) 查询 LAADS 的版本 2 数据。按生产者文件名和空间时间条件交叉核对。实验清单 `inputs/sources.csv` 保留产品名称、CMR 记录、标准 LAADS 路径、标签日、大小、原件 MD5 和根目录别名，下载方法见[目录和下载](download.md)。[清单转换示例](cmr.md)可按原件文件名合并这些字段。下载器使用三列投影 `relative_path,size_bytes,url`。全表用于离线运行，文件名中必须有正确的产品、年积日、瓦片、集合号和生产时刻。
 
 - `product`、`date` 分别为产品名和 ISO 日期，月和年使用期首标签。每个产品、标签组合恰好一份。清单含 68 个位置，不是 68 个新的下载任务。
 - `origin` 为 `pilot` 或 `new`，两个原件根下均按 `产品/年/年积日/文件名.h5` 组织。复用 2024 年 7 月 A3 和 2024 年 A4。

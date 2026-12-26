@@ -162,7 +162,7 @@ def _plot(output, rows, reference, estimate, codes, extent):
     fig.text(
         0.055,
         0.954,
-        "NLT-GRiTS     /     NYC     /     2024     /     ALL ANGLES",
+        "NTL-GRiTS     /     NYC     /     2024     /     ALL ANGLES",
         color=TEAL,
         weight="bold",
     )

@@ -243,6 +243,7 @@ logs/
 *.h5
 *.part
 *.nlt.validator
+*.nlt.cloud.validator
 pilot.json
 pilot.csv
 *.zarr/

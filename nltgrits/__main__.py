@@ -1,4 +1,4 @@
-"""Build and read Black Marble cubes. Only discover and fetch --execute use the network."""
+"""Build and read Black Marble cubes. Network commands are discover, fetch --execute and auth check --online."""
 
 import argparse
 import csv

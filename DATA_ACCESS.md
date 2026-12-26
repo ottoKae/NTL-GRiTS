@@ -18,6 +18,8 @@ NTL-GRiTS 使用 NASA Black Marble 的 Suomi-NPP VIIRS 历史产品。软件从 
 | 运行[合成示例](examples/offline.py)、从本地 HDF5 建库、读取 Zarr | 否 | 无需 |
 | 用 `discover` 查询公开目录 | 是 | 无需 |
 | 用 `plan` 或不带 `--execute` 的 `fetch` 预检 | 否 | 无需 |
+| `auth check` 检查本机配置 | 否 | 仅检查所选入口的配置 |
+| `auth check --online` 验证样本访问 | 是 | 需要 |
 | 用 `fetch --execute` 获取缺失影像 | 是 | 需要 |
 
 在 [NASA Earthdata Login](https://urs.earthdata.nasa.gov/) 免费注册，通过邮件激活账户并登录。首次访问若出现应用授权提示，请核对应用和权限后按 NASA 提示完成授权。参见 [NASA 注册步骤](https://urs.earthdata.nasa.gov/documentation/for_users/how_to_register)。
@@ -41,6 +43,19 @@ machine urs.earthdata.nasa.gov login YOUR_USERNAME password YOUR_PASSWORD
 ```
 
 该文件明文保存密码。请限制为仅本人可读写，在 Linux 或 macOS 上运行 `chmod 600 ~/.netrc`，在 Windows 上检查文件的安全权限。不要把它放在项目或共享目录中。
+
+## 先检查配置，再验证访问
+
+在实际运行下载的系统用户下，选择与 `fetch` 相同的入口。下例使用 Earthdata Cloud，默认 LAADS 入口省略 `--earthdata-cloud`。
+
+```powershell
+python -m nltgrits auth check --earthdata-cloud
+python -m nltgrits auth check --earthdata-cloud --online
+```
+
+第一条只检查本机配置。第二条使用 `.[download]`，发送 `Range: bytes=0-7`，读取 2024 年 7 月 1 日 `h10v04` 的固定 VNP46A2 样本文件头，随即关闭响应。若服务器不支持分段，网络传输量可能大于八字节。两种检查都不落盘、不输出账号和口令。成功时返回 JSON，`credential` 为 `token` 或 `netrc`，`online` 为 `not_tested` 或 `verified`。
+
+退出码 2 表示检查失败。先确认使用的端点、配置和文件权限。在线检查失败还可能是网络、服务或指定样本变更。通过检查只说明这个样本可访问。浏览器已登录不会自动授权另一台计算机上的命令行任务。
 
 ## 从清单到影像
 

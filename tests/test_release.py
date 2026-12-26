@@ -17,6 +17,7 @@ from nltgrits.catalog import batch_table, create_index, indexed_batches, query_i
 from nltgrits.cube import build_batch, checksums, point
 from nltgrits.inventory import PRODUCTS, select
 from nltgrits.locking import writer_lock
+from nltgrits.verify import verify_batch
 
 
 def test_release_products_and_point(tmp_path, capsys, monkeypatch):
@@ -195,3 +196,23 @@ def test_frozen_catalog_identity(tmp_path):
     )
     with pytest.raises(ValueError, match="differs from frozen inventory"):
         batch_table(catalog.parent, verify=False)
+
+
+def test_release_and_verify_require_the_same_frozen_selection(tmp_path):
+    run(tmp_path, listing(tmp_path, sample(tmp_path)))
+    batch = tmp_path / "batch"
+    selection = batch / "selection.json"
+    saved = json.loads(selection.read_text(encoding="utf-8"))
+    listed = saved["listed"]["VNP46A2"]
+    for change, reason in [
+        ({"start": "2024-01-02"}, "outside requested dates"),
+        ({"end": "2025-01-01"}, "selection mismatch"),
+        ({"listed": {"VNP46A2": dict(listed, labels=2)}}, "selection mismatch"),
+        ({"selected_sha256": "0" * 64}, "selected path or size mismatch"),
+    ]:
+        selection.write_text(json.dumps(saved | change), encoding="utf-8")
+        with pytest.raises(ValueError, match=reason):
+            verify_batch(batch, tmp_path)
+        with pytest.raises(ValueError, match=reason):
+            create_index(tmp_path / "index", [batch], verify=True)
+        assert not (tmp_path / "index").exists()

@@ -16,7 +16,7 @@ import zarr
 from nltgrits.annual import build_window, write_table
 from nltgrits.annual_stats import summarize
 from nltgrits.blackmarble import GAP, QA, RAD
-from nltgrits.cube import checksums
+from nltgrits.cube import checksums, sha256
 from nltgrits.locking import writer_lock
 
 try:
@@ -402,10 +402,16 @@ def export(folder, args, roots):
         screening_rule="HQ only. Other HQ dates within ±28 days in this year, n>=10 and both sides. Absolute deviation >3.5 * 1.4826 * MAD, MAD>0.",
         display_scale=bounds,
         viewer_scale=viewer_bounds,
+        window_checksums="checksums.json",
         outputs=checksums(folder),
     )
-    (folder / "run.json").write_text(
+    run = folder / "run.json"
+    run.write_text(
         json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+    )
+    hashes = {**report["outputs"], run.name: sha256(run)}
+    (folder / report["window_checksums"]).write_text(
+        json.dumps(hashes, sort_keys=True, indent=2) + "\n", encoding="utf-8"
     )
 
 

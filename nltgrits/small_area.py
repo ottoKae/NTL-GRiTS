@@ -8,7 +8,7 @@ import numpy as np
 
 from .blackmarble import _SPECS, GAP, QA, RAD, STEP, _unit_key, high_quality, locate
 from .catalog import query_index
-from .cube import point
+from .cube import open_tile, point, query_signature
 from .inventory import period_start
 from .spatial import _axis, read_window
 
@@ -67,14 +67,12 @@ def _select(index, tile, product, first, last):
     return rows
 
 
-def _window(batches, rows, bounds, variable, x, y, verify):
+def _window(batches, rows, bounds, variable, x, y, verify, signature):
     product = rows[0]["product"]
     ds = read_window(batches, variable=variable, **bounds, verify=verify)
     if (
-        any(
-            ds.attrs[k] != rows[0][k]
-            for k in ("product", "platform", "collection", "processing_signature")
-        )
+        ds.attrs["processing_signature"] != signature
+        or any(ds.attrs[k] != rows[0][k] for k in ("product", "platform", "collection"))
         or ds.tile.values.tolist() != [rows[0]["tile_id"]]
         or not np.array_equal(ds.x.values, x)
         or not np.array_equal(ds.y.values, y)
@@ -210,6 +208,13 @@ def extract(index, point_xy, bbox, start, end, month, year):
         )
         # query_index has already checked the selected paths and catalog digests.
         batches = list(dict.fromkeys(index.parent / r["batch_path"] for r in rows))
+        signature = rows[0]["processing_signature"]
+        if product == "VNP46A1":
+            # Check the indexed label history before comparing normalized windows.
+            with open_tile(batches[0], tile) as native:
+                if native.attrs["processing_signature"] != signature:
+                    raise ValueError("A1 source signature differs from the index")
+                signature = query_signature(native)
         record = {
             k: rows[0][k] for k in ("product", "range_start", "range_end", *_SOURCE)
         }
@@ -224,7 +229,7 @@ def extract(index, point_xy, bbox, start, end, month, year):
             layers = {}
         for field, variable in _FIELDS[product].items():
             raw, valid, units = _window(
-                batches, rows, bounds, variable, x, y, field == "raw"
+                batches, rows, bounds, variable, x, y, field == "raw", signature
             )
             values = [
                 v.item() if ok else None

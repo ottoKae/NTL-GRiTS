@@ -6,6 +6,8 @@
 
 ## 1　准备单瓦片来源表
 
+可用[本地 CMR 清单转换示例](cmr.md)从普通下载清单生成下表。
+
 使用本地已有的 Suomi-NPP / VNP46A2 / Collection 002 文件。可按[下载步骤](download.md)取得 HDF5。纽约实例使用 [NASA CMR](https://cmr.earthdata.nasa.gov/search/site/docs/search/api.html) 中 `C3365931269-LAADS` 的 `granules.umm_json` 记录，以生产者文件名 `VNP46A2.A2024*.h10v04.002.*.h5` 选取 2024 年。另按样点和年内时间范围核对。归档记录数、下载成功数和逐像元高质量天数分开检查。
 
 每条 CSV 记录对应一个文件，至少需要以下五列。纽约示例的输入文件位于实验根目录 `sources.csv`。发布目录中的同名文件是带时间下标的追溯表。
@@ -90,7 +92,8 @@ with xr.open_zarr(root / "cube.zarr", consolidated=False, mask_and_scale=False) 
 | `monthly.csv`、`months.png` | 先求每个合格像元的月中位数，再对这些像元等权取中位数。`hq_fraction_calendar` 按像元数乘日历天数计算分母，`hq_fraction_source` 使用像元数乘有文件天数。`eligible_fraction` 按全窗像元数计算 |
 | `pairs.csv`、`comparison.png` | `median_change` 为共同合格像元各自后月减前月的差值中位数。另列共有像元数、占比、两个月在共同范围内各自的中位数。比较 3、5、8 天三种阈值 |
 | `anomalies.csv` | 逐日记录样点可否评分、基线样本数、中位数、MAD、标准化偏离及候选标记。`candidate` 为空表示无法评估 |
-| `run.json` | 记录软件版本、统计与显示参数以及其他文件的 SHA-256，可按相对路径逐项复算 |
+| `run.json` | 记录软件版本、统计与显示参数，`outputs` 为生成该报告前的文件摘要 |
+| `checksums.json` | 完整窗口及报告的校验表，可用 `examples/point_timeseries.py` 和 `examples/region_timeseries.py` 直接读取。早期报告可按 `run.json.outputs` 只读复核 |
 
 本例辐亮度以 nW·cm⁻²·sr⁻¹ 表示。高质量指有限、非负的当日反演，且 `Mandatory_Quality_Flag == 0`。其他反演、仅填补和两层均缺测单列。该规则没有追加独立的雪、云或水体筛选。CSV 原值列保留所有有限的非填充值，负数不计入有效反演。年度日、月中位数和配对差使用双精度计算。
 

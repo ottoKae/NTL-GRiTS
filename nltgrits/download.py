@@ -11,6 +11,7 @@ import shutil
 import time
 from datetime import UTC, date, datetime, timedelta
 from email.utils import parsedate_to_datetime
+from itertools import islice
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -29,9 +30,23 @@ from .inventory import (
 GAP = 0.4
 ATTEMPTS = 4
 CLOUD = "https://data.laadsdaac.earthdatacloud.nasa.gov/prod-lads/"
+PROBE_NAME = "VNP46A2.A2024183.h10v04.002.2025037202244.h5"
 
 
 def register(commands):
+    auth = commands.add_parser("auth", help="check Earthdata access")
+    check = auth.add_subparsers(required=True).add_parser(
+        "check",
+        help="inspect local configuration without showing secrets",
+        allow_abbrev=False,
+    )
+    check.add_argument(
+        "--online",
+        action="store_true",
+        help="also request the first 8 bytes of a NASA A2 file",
+    )
+    check.set_defaults(handler=check_auth)
+
     find = commands.add_parser(
         "discover", help="list LAADS directories online (no imagery)"
     )
@@ -46,11 +61,12 @@ def register(commands):
     get.add_argument("inventory", type=Path)
     get.add_argument("--raw-root", type=Path, required=True)
     get.add_argument("--max-bytes", type=int, required=True)
-    get.add_argument(
-        "--earthdata-cloud",
-        action="store_true",
-        help="use the LAADS Earthdata Cloud endpoint with Earthdata Login via netrc",
-    )
+    for cmd in (check, get):
+        cmd.add_argument(
+            "--earthdata-cloud",
+            action="store_true",
+            help="use the LAADS Earthdata Cloud endpoint with Earthdata Login via netrc",
+        )
     get.add_argument(
         "--execute",
         action="store_true",
@@ -88,24 +104,50 @@ def _retry_delay(header, attempt):
 def _credentials():
     host = "urs.earthdata.nasa.gov"
     try:
-        login = netrc.netrc().hosts.get(host)
-    except FileNotFoundError:
-        path = Path.home() / "_netrc"
-        login = (
-            netrc.netrc(path).hosts.get(host)
-            if os.name == "nt" and path.exists()
-            else None
-        )
+        try:
+            login = netrc.netrc().hosts.get(host)
+        except FileNotFoundError:
+            path = Path.home() / "_netrc"
+            login = (
+                netrc.netrc(path).hosts.get(host)
+                if os.name == "nt" and path.exists()
+                else None
+            )
+    except (OSError, netrc.NetrcParseError, UnicodeError):
+        raise ValueError(
+            "invalid Earthdata netrc configuration or permissions"
+        ) from None
     if not login:
         raise ValueError("missing netrc entry for urs.earthdata.nasa.gov")
+    if not login[0].strip() or not login[2].strip():
+        raise ValueError("Earthdata netrc requires both login and password")
     return login[0], login[2]
 
 
 def _token():
     token = os.getenv("EARTHDATA_TOKEN", "").strip()
-    if token and not (token.isascii() and token.isprintable()):
+    if token and not (token.isascii() and token.isprintable() and " " not in token):
         raise ValueError("invalid EARTHDATA_TOKEN")
     return token
+
+
+def check_auth(args):
+    token = "" if args.earthdata_cloud else _token()
+    if not token:
+        _credentials()
+    if args.online:
+        client = _Client(earthdata_cloud=args.earthdata_cloud)
+        with client.session:
+            client.probe(token)
+    print(
+        json.dumps(
+            {
+                "endpoint": "earthdata-cloud" if args.earthdata_cloud else "laads",
+                "credential": "token" if token else "netrc",
+                "online": "verified" if args.online else "not_tested",
+            }
+        )
+    )
 
 
 class _Client:
@@ -123,18 +165,12 @@ class _Client:
             def rebuild_auth(self, request, response):
                 super().rebuild_auth(request, response)
                 url = urlsplit(request.url)
-                if earthdata_cloud and (
-                    url.scheme != "https" or url.username is not None
-                ):
-                    raise ValueError("unsafe Earthdata Cloud redirect")
-                if (
-                    self.use_login
-                    and url.scheme == "https"
-                    and url.netloc == "urs.earthdata.nasa.gov"
-                ):
+                if url.scheme != "https" or url.username is not None:
+                    raise ValueError("unsafe Earthdata redirect")
+                if self.use_login and url.netloc == "urs.earthdata.nasa.gov":
                     try:
                         request.prepare_auth(_credentials())
-                    except (OSError, netrc.NetrcParseError, UnicodeError):
+                    except UnicodeError:
                         raise ValueError(
                             "invalid Earthdata netrc configuration"
                         ) from None
@@ -153,16 +189,54 @@ class _Client:
     def file_path(self, g):
         return f"{g.product}/{g.name}" if self.earthdata_cloud else g.path
 
+    def _file_headers(self, token):
+        self.session.use_login = not token
+        headers = {"Accept-Encoding": "identity"}
+        if token:
+            headers["Authorization"] = "Bearer " + token
+        return headers
+
+    def probe(self, token):
+        """Read only the HDF5 signature, even when the server ignores Range."""
+        folder = "VNP46A2/" if self.earthdata_cloud else "VNP46A2/2024/183/"
+        headers = self._file_headers(token)
+        headers["Range"] = "bytes=0-7"
+        try:
+            with self.session.get(
+                self.base + folder + PROBE_NAME,
+                headers=headers,
+                stream=True,
+                timeout=(15, 60),
+            ) as response:
+                status = response.status_code
+                if status not in (200, 206):
+                    raise ValueError(f"Earthdata sample unavailable (HTTP {status})")
+                if (
+                    response.headers.get("Content-Encoding", "identity") != "identity"
+                    or response.headers.get("Content-Type", "")
+                    .lower()
+                    .startswith(("text/html", "application/xhtml+xml"))
+                    or (
+                        status == 206
+                        and not re.fullmatch(
+                            r"bytes 0-7/[1-9][0-9]*",
+                            response.headers.get("Content-Range", ""),
+                        )
+                    )
+                    or b"".join(islice(response.iter_content(1), 8))
+                    != b"\x89HDF\r\n\x1a\n"
+                ):
+                    raise ValueError("Earthdata sample did not return an HDF5 header")
+        except self.network_error:
+            raise ValueError("Earthdata sample request failed") from None
+
     def get(self, relative, part=None, size=0):
         """Retry the full read, including a broken body, with a fresh Range."""
         for attempt in range(ATTEMPTS):
             headers = {"Accept-Encoding": "identity"}
             offset = 0
             if part is not None:
-                token = "" if self.earthdata_cloud else _token()
-                if token:
-                    headers["Authorization"] = "Bearer " + token
-                self.session.use_login = not token
+                headers = self._file_headers("" if self.earthdata_cloud else _token())
                 validator = part.with_suffix(".validator")
                 if part.exists() and validator.exists():
                     tag = validator.read_text(encoding="ascii").strip()

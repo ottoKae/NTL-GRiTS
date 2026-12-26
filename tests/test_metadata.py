@@ -52,6 +52,7 @@ def test_inspect_and_decoded_view(tmp_path, monkeypatch, capsys):
     )
     main()
     report = json.loads(capsys.readouterr().out)
+    assert report["history"].startswith("NTL-GRiTS ")
     assert (
         report["metadata_profile"] == PROFILE and report["profile_origin"] == "stored"
     )
@@ -113,6 +114,12 @@ def test_legacy_and_tampered_profile(tmp_path):
     batch = make(tmp_path)
     folder = batch / TILE
     store = zarr.open_group(folder / "cube.zarr", mode="r+")
+    store.attrs["software_version"] = "0.1.0rc8"
+    store.attrs["history"] = (
+        "NLT-GRiTS 0.1.0rc8 native-grid extraction from Collection 002 HDF5"
+    )
+    (folder / "checksums.json").write_text(json.dumps(checksums(folder)))
+    assert inspect_tile(batch, TILE, verify=True)["history"] == store.attrs["history"]
     store.attrs["time_bounds_utc"] = [["2024-01-01", "2024-02-01"]]
     (folder / "checksums.json").write_text(json.dumps(checksums(folder)))
     with pytest.raises(ValueError, match="time_bounds_utc"):

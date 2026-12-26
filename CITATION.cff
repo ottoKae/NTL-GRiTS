@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: "Please cite the software version used and the NASA products separately."
-title: "NLT-GRiTS: Native-grid time series for NASA Black Marble"
+title: "NTL-GRiTS: Native-grid time series for NASA Black Marble"
 type: software
 authors:
-  - name: "NLT-GRiTS contributors"
-version: 0.1.0rc8
+  - name: "NTL-GRiTS contributors"
+version: 0.1.0rc9
 license: MIT
 repository-code: "https://github.com/ottoKae/NTL-GRiTS"

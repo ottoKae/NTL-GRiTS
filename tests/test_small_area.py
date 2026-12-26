@@ -10,12 +10,14 @@ from pathlib import Path
 
 import h5py
 import numpy as np
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 from test_cube import END, START, listing, location, sample
 
 from nltgrits.blackmarble import GROUP, QA, RAD, STEP
 from nltgrits.catalog import create_index
-from nltgrits.cube import build_batch
+from nltgrits.cube import build_batch, open_tile, query_signature, sha256
 from nltgrits.inventory import PRODUCTS, select
 from nltgrits.small_area import classify, extract
 
@@ -139,6 +141,40 @@ def test_reject_outside_point_and_overlapping_products(index):
     create_index(duplicate, [*batches, replay])
     with pytest.raises(ValueError, match="duplicate VNP46A2"):
         extract(duplicate, POINT, BBOX, START, LAST, START, 2024)
+
+
+def test_mixed_a1_units_keep_exact_index_identity(index):
+    root = index.parent
+    raw = root / "mixed"
+    paths = [sample(raw, "VNP46A1", day) for day in ("001", "002")]
+    with h5py.File(raw / paths[0], "r+") as hdf:
+        hdf[GROUP]["QF_DNB"].attrs["units"] = "class flags"
+    batch = raw / "batch"
+    build_batch(select(listing(raw, *paths)), raw, batch, START, END)
+    release = root / "mixed-release"
+    info = create_index(release, [batch, *(root / "batches" / p for p in PRODUCTS[1:])])
+    data = extract(release, POINT, BBOX, START, LAST, START, 2024)
+    with open_tile(batch, "h10v04") as tile:
+        signature = query_signature(tile)
+        assert (
+            data["meta"]["sources"][0]["processing_signature"]
+            == tile.attrs["processing_signature"]
+        )
+        assert signature != tile.attrs["processing_signature"]
+    assert data["products"][0]["raw"] == 11
+    # A normalized signature in the source index must still be rejected.
+    path = release / "index.parquet"
+    table = pq.read_table(path)
+    values = table["processing_signature"].to_pylist()
+    values[0] = signature
+    col = table.schema.get_field_index("processing_signature")
+    pq.write_table(
+        table.set_column(col, "processing_signature", pa.array(values)), path
+    )
+    info["index_sha256"] = sha256(path)
+    (release / "release.json").write_text(json.dumps(info), encoding="utf8")
+    with pytest.raises(ValueError, match="A1 source signature"):
+        extract(release, POINT, BBOX, START, LAST, START, 2024)
 
 
 def test_small_area_cli(index, tmp_path, monkeypatch):

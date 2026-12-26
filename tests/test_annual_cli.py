@@ -17,6 +17,8 @@ import pytest
 import zarr
 from test_cube import sample
 
+from nltgrits.window_series import query
+
 
 def _rows(path):
     with path.open(encoding="utf-8-sig", newline="") as stream:
@@ -104,8 +106,17 @@ def test_annual_cli(tmp_path, monkeypatch):
             path.read_bytes()
         ).hexdigest()
         for path in output.rglob("*")
-        if path.is_file() and path != output / "run.json"
+        if path.is_file() and path.name not in {"run.json", "checksums.json"}
     }
+    checksum_file = output / "checksums.json"
+    assert json.loads(checksum_file.read_bytes()) == {
+        **run["outputs"],
+        "run.json": hashlib.sha256((output / "run.json").read_bytes()).hexdigest(),
+    }
+    point = (-79.998, 49.998)
+    query(output, tmp_path / "query", point=point)
+    rows = _rows(tmp_path / "query" / "observations.csv")
+    assert [float(r["ntl"]) for r in rows if r["source"] == "True"] == signal
     for name in ("series.png", "months.png", "comparison.png"):
         assert (output / name).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
     meta = json.loads((output / "window.json").read_text(encoding="utf-8"))
@@ -154,3 +165,7 @@ def test_annual_cli(tmp_path, monkeypatch):
             target.shape
         )
         np.testing.assert_array_equal(decoded, target)
+
+    checksum_file.rename(tmp_path / "detached.json")
+    with pytest.raises(ValueError, match="missing A2 window checksum"):
+        query(output, tmp_path / "untrusted", point=point)

@@ -1,6 +1,8 @@
 # LAADS 清单、下载和断点恢复
 
-[账户注册、认证配置与数据引用](../DATA_ACCESS.md) · [凭据与隐私保护](../SECURITY.md) · [从本地文件建库](../README.md#从本地文件建库)
+[账户注册、认证配置与数据引用](../DATA_ACCESS.md) · [凭据与隐私保护](../SECURITY.md) · [从本地文件建库](../README.zh-CN.md#从本地文件建库)
+
+下载前可按[认证检查](../DATA_ACCESS.md#先检查配置再验证访问)核对配置。只有添加 `--online` 才会请求固定样本的文件头。
 
 `discover` 只联网读取目录。`plan` 完全离线。`fetch` 默认离线预检，附加 `--execute` 才访问文件服务。各步骤均可使用 `python -m nltgrits` 或已安装的 `nltgrits`。在仓库根用 `python -m pip install -e ".[download]"` 安装网络依赖。
 

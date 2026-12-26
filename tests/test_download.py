@@ -344,12 +344,19 @@ def test_cloud_resume_isolated_from_laads(cloud, mirror, monkeypatch):
     assert mirror.target.read_bytes() == data
 
 
-def test_cloud_rejects_insecure_redirect(cloud, mirror):
-    mirror.responses.append(
-        (302, {"Location": "http://example.invalid/?sig=private"}, b"")
+@pytest.mark.parametrize("use_cloud", [True, False])
+@pytest.mark.parametrize(
+    "location", ["http://example.invalid/", "https://private@example.invalid/"]
+)
+def test_rejects_insecure_redirect(mirror, request, use_cloud, location):
+    args = (
+        request.getfixturevalue("cloud")
+        if use_cloud
+        else [*mirror.fetch, len(mirror.data)]
     )
-    with pytest.raises(ValueError, match="unsafe Earthdata Cloud redirect"):
-        cli(*cloud, "--execute")
+    mirror.responses.append((302, {"Location": location + "?sig=private"}, b""))
+    with pytest.raises(ValueError, match="unsafe Earthdata redirect"):
+        cli(*args, "--execute")
     assert not mirror.target.exists() and len(mirror.seen) == 1
     assert (
         "private"
@@ -511,7 +518,6 @@ def test_auth_scoping_without_real_login(monkeypatch):
         for use_login, url, expected in [
             (False, "https://urs.earthdata.nasa.gov/oauth", False),
             (True, "https://urs.earthdata.nasa.gov/oauth", True),
-            (True, "http://urs.earthdata.nasa.gov/oauth", False),
             (True, "https://example.invalid/", False),
         ]:
             request = requests.Request("GET", url, headers=headers).prepare()
@@ -520,6 +526,143 @@ def test_auth_scoping_without_real_login(monkeypatch):
             assert ("Authorization" in request.headers) == expected
             if expected:
                 assert request.headers["Authorization"].startswith("Basic ")
+
+
+@pytest.fixture
+def auth_home(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.delenv("EARTHDATA_TOKEN", raising=False)
+    return tmp_path / ".netrc"
+
+
+def test_auth_local_check_is_offline_and_uses_selected_credential(
+    auth_home, monkeypatch, capsys
+):
+    monkeypatch.setattr(download, "_Client", lambda **kw: pytest.fail("network client"))
+    with pytest.raises(ValueError, match="missing netrc"):
+        cli("auth", "check")
+    auth_home.write_text(
+        "machine urs.earthdata.nasa.gov login dummy password private\n"
+    )
+    auth_home.chmod(0o600)
+    cli("auth", "check")
+    assert json.loads(capsys.readouterr().out) == {
+        "endpoint": "laads",
+        "credential": "netrc",
+        "online": "not_tested",
+    }
+    monkeypatch.setenv("EARTHDATA_TOKEN", "secret-token")
+    cli("auth", "check")
+    assert json.loads(capsys.readouterr().out) == {
+        "endpoint": "laads",
+        "credential": "token",
+        "online": "not_tested",
+    }
+    monkeypatch.setenv("EARTHDATA_TOKEN", "invalid token")
+    with pytest.raises(ValueError, match="invalid EARTHDATA_TOKEN"):
+        cli("auth", "check")
+    cli("auth", "check", "--earthdata-cloud")
+    assert json.loads(capsys.readouterr().out) == {
+        "endpoint": "earthdata-cloud",
+        "credential": "netrc",
+        "online": "not_tested",
+    }
+
+
+@pytest.mark.parametrize("entry", ["login private", "password private", "private"])
+def test_netrc_incomplete_or_invalid_never_echoes_secrets(auth_home, entry):
+    auth_home.write_text("machine urs.earthdata.nasa.gov " + entry + "\n")
+    auth_home.chmod(0o600)
+    with pytest.raises(ValueError, match="netrc") as error:
+        cli("auth", "check", "--earthdata-cloud")
+    assert "private" not in str(error.value)
+    assert str(auth_home.parent) not in str(error.value)
+
+
+def test_windows_netrc_fallback_only_if_primary_absent(auth_home, monkeypatch):
+    monkeypatch.setattr(download, "os", SimpleNamespace(name="nt"))
+    auth_home.with_name("_netrc").write_text(
+        "machine urs.earthdata.nasa.gov login dummy password secret\n"
+    )
+    assert download._credentials() == ("dummy", "secret")
+    auth_home.write_text("machine example.invalid login other password other\n")
+    auth_home.chmod(0o600)
+    with pytest.raises(ValueError, match="missing netrc"):
+        download._credentials()
+
+
+def test_auth_online_token_range(mirror, capsys):
+    mirror.responses.append(
+        (206, {"Content-Range": f"bytes 0-7/{len(mirror.data)}"}, mirror.data[:8])
+    )
+    cli("auth", "check", "--online")
+    assert json.loads(capsys.readouterr().out) == {
+        "endpoint": "laads",
+        "credential": "token",
+        "online": "verified",
+    }
+    ((path, headers),) = mirror.seen
+    assert path == "VNP46A2/2024/183/" + download.PROBE_NAME
+    assert headers["Authorization"] == "Bearer local-only"
+    assert headers["Range"] == "bytes=0-7"
+    assert not mirror.root.exists()
+
+
+def test_auth_online_reads_split_header_without_downloading_body(mirror, capsys):
+    # Only the eight-byte signature is served. Reading further would fail.
+    mirror.responses.append(
+        (
+            200,
+            {"Transfer-Encoding": "chunked"},
+            chunk(mirror.data[:3]) + chunk(mirror.data[3:8]),
+        )
+    )
+    cli("auth", "check", "--online")
+    assert json.loads(capsys.readouterr().out)["online"] == "verified"
+
+
+def test_auth_online_cloud_redirect_and_range_ignored(cloud, mirror, capsys):
+    mirror.responses.extend(
+        [
+            (
+                302,
+                {"Location": "https://urs.earthdata.nasa.gov/oauth?state=private"},
+                b"",
+            ),
+            (302, {"Location": CLOUD_URL + "?code=private"}, b""),
+            (200, {}, mirror.data),
+        ]
+    )
+    cli("auth", "check", "--earthdata-cloud", "--online")
+    assert json.loads(capsys.readouterr().out) == {
+        "endpoint": "earthdata-cloud",
+        "credential": "netrc",
+        "online": "verified",
+    }
+    assert mirror.seen[0][0] == "prod-lads/VNP46A2/" + download.PROBE_NAME
+    assert [i for i, (_, h) in enumerate(mirror.seen) if "Authorization" in h] == [1]
+    assert mirror.seen[-1][1]["Range"] == "bytes=0-7"
+    assert not mirror.root.exists()
+
+
+@pytest.mark.parametrize(
+    "status, headers, body",
+    [
+        (403, {}, b"private"),
+        (302, {}, b""),
+        (200, {"Content-Type": "text/html"}, b"\x89HDF\r\n\x1a\n"),
+        (200, {}, b"<html>private login page</html>"),
+        (206, {"Content-Range": "bytes 1-8/123"}, b"\x89HDF\r\n\x1a\n"),
+        (200, {}, b"\x89HDF"),
+    ],
+)
+def test_auth_online_refuses_invalid_response(mirror, capsys, status, headers, body):
+    mirror.responses.append((status, headers, body))
+    with pytest.raises(ValueError, match="Earthdata sample") as error:
+        cli("auth", "check", "--online")
+    assert "private" not in str(error.value)
+    assert not capsys.readouterr().out and not mirror.root.exists()
 
 
 def test_retry_after():

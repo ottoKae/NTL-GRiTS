@@ -15,13 +15,29 @@ from .cube import checksums, sha256
 from .locking import writer_lock
 from .quality import quality_layers
 from .region_stats import site_records, summarize_regions
+from .spatial import _axis
+
+
+def _verify_files(window):
+    manifest = window / "checksums.json"
+    actual = checksums(window)
+    if manifest.is_file():
+        expected = json.loads(manifest.read_bytes())
+    else:
+        # Older annual reports recorded every output except run.json itself.
+        report = json.loads((window / "run.json").read_bytes())
+        if "window_checksums" in report:
+            raise ValueError("missing A2 window checksum manifest")
+        expected = report["outputs"]
+        del actual["run.json"]
+    if actual != expected:
+        raise ValueError("A2 window checksum mismatch")
 
 
 def open_a2(window):
     """Validate provenance, dates and spatial metadata of an annual subwindow."""
     window = Path(window)
-    if checksums(window) != json.loads((window / "checksums.json").read_bytes()):
-        raise ValueError("A2 window checksum mismatch")
+    _verify_files(window)
     cube = zarr.open_group(window / "cube.zarr", mode="r")
     meta = json.loads((window / "window.json").read_bytes())
     if (
@@ -47,11 +63,18 @@ def open_a2(window):
     return cube, days
 
 
+def _local_slice(half_span, first, last, offset):
+    # Use the full-tile center convention, then translate to this cropped window.
+    _, parts = _axis(half_span, first, last)
+    ((_, source, _),) = parts
+    return slice(int(source.start) - offset, int(source.stop) - offset)
+
+
 def select_centers(cube, point=None, bbox=None):
     if (point is None) == (bbox is None):
         raise ValueError("select a point or a box")
-    x, y = cube["x"][:], cube["y"][:]
     if point is not None:
+        x, y = cube["x"][:], cube["y"][:]
         tile, r, c = locate(*point)
         i, j = r - cube.attrs["row_slice"][0], c - cube.attrs["col_slice"][0]
         if tile != cube.attrs["tile_id"] or not (0 <= i < len(y) and 0 <= j < len(x)):
@@ -64,11 +87,10 @@ def select_centers(cube, point=None, bbox=None):
         and bottom - 1e-12 <= s < n <= top + 1e-12
     ):
         raise ValueError("box outside the window")
-    yi = np.flatnonzero((y > s) & (y <= n))
-    xi = np.flatnonzero((x >= w) & (x < e))
-    if not len(yi) or not len(xi):
-        raise ValueError("no pixel centers in box")
-    return slice(int(yi[0]), int(yi[-1]) + 1), slice(int(xi[0]), int(xi[-1]) + 1)
+    return (
+        _local_slice(90, -n, -s, cube.attrs["row_slice"][0]),
+        _local_slice(180, w, e, cube.attrs["col_slice"][0]),
+    )
 
 
 def query(window, output, *, point=None, bbox=None):
@@ -120,9 +142,6 @@ def query(window, output, *, point=None, bbox=None):
             (folder / "run.json").write_text(
                 json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf8"
             )
-            if checksums(window) != json.loads(
-                (window / "checksums.json").read_bytes()
-            ):
-                raise ValueError("source window changed during query")
+            _verify_files(window)
             folder.rename(output)
     return report

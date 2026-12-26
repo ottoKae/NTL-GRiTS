@@ -9,6 +9,8 @@
 - `.netrc` 和 Windows 的 `_netrc` 含明文密码，请保存在用户主目录，限制文件权限。程序仅在需要 Earthdata 登录且重定向到 HTTPS 的 `urs.earthdata.nasa.gov` 时使用该主机的登录项。
 - 在提交或打包前检查文件和 Git 暂存内容。不要提交认证文件、原始影像、私人清单、下载日志、签名链接或含有输出的 Notebook。Git 提交会记录作者邮箱，公开贡献前可配置 [GitHub 隐私邮箱](https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address)。
 
+`auth check` 只在本机判断凭据是否配置。显式使用 `--online` 会联系所选 NASA 服务验证一个固定样本。工具不保存该请求的凭据或影像正文。
+
 ## 哪些信息会被记录
 
 查询公开目录时，NASA 服务会收到所请求的产品和日期目录。实际下载时，服务还会收到文件请求并进行账户认证。使用已有文件建库、核验和提取时间序列可离线完成。

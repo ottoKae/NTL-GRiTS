@@ -34,6 +34,7 @@ from .blackmarble import (
     schema,
     temporal_metadata,
 )
+from .download import _receipt_hashes
 from .inventory import BASE, period_start, plan
 from .locking import writer_lock
 from .metadata import check_profile, tile_metadata
@@ -108,11 +109,18 @@ def init_store(folder, entries, grid, x, y, layers):
     return store, signature
 
 
-def write_tile(folder, root, entries):
+def _source_checksum(path, g, receipts):
+    checksum = sha256(path)
+    if g.path in receipts and checksum != receipts[g.path]:
+        raise ValueError(f"receipt SHA-256 mismatch: {g.name}")
+    return checksum
+
+
+def write_tile(folder, root, entries, receipts):
     rows = []
     for index, g in enumerate(entries):
         path = source_path(root, g)
-        before = sha256(path)
+        before = _source_checksum(path, g, receipts)
         with h5py.File(path, "r") as hdf:
             temporal = temporal_metadata(hdf, g)
             x, y, grid = read_grid(hdf, g)
@@ -212,6 +220,7 @@ def _build(selected, raw_root, output, start, end, tiles, on_stage):
             f"tiles absent from selection: {sorted(set(tiles) - set(groups))}"
         )
     root = Path(raw_root).resolve(strict=True)
+    receipts = _receipt_hashes(root, (g for group in groups.values() for g in group))
     identity = hashlib.sha256()
     for tile in sorted(groups):
         entries = groups[tile]
@@ -271,7 +280,7 @@ def _build(selected, raw_root, output, start, end, tiles, on_stage):
             for g, checksum in zip(
                 groups[tile], table["source_sha256"].to_pylist(), strict=True
             ):
-                if sha256(source_path(root, g)) != checksum:
+                if _source_checksum(source_path(root, g), g, receipts) != checksum:
                     raise ValueError(f"source content changed: {g.name}")
             reused += 1
         else:
@@ -280,7 +289,7 @@ def _build(selected, raw_root, output, start, end, tiles, on_stage):
             with TemporaryDirectory(dir=output, prefix=f".{tile}-") as tmp:
                 stage = Path(tmp) / tile
                 stage.mkdir()
-                write_tile(stage, root, groups[tile])
+                write_tile(stage, root, groups[tile], receipts)
                 table = verify_tile(stage)
                 publish(stage, folder)
         tables.append(table)

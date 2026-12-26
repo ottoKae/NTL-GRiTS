@@ -162,11 +162,13 @@ def tile_metadata(product, rows, grid, layers, *, writer=__version__):
         for r in rows
     ]
     dx, _, west, _, dy, north = grid["transform"]
+    # Existing rc8 stores include the original spelling in their checked history.
+    name = "NLT-GRiTS" if writer == "0.1.0rc8" else "NTL-GRiTS"
     return dict(
         metadata_profile=PROFILE,
         title=f"NASA Black Marble {product}.002 {grid['tile_id']}",
         software_version=writer,
-        history=f"NLT-GRiTS {writer} native-grid extraction from Collection 002 HDF5",
+        history=f"{name} {writer} native-grid extraction from Collection 002 HDF5",
         references=GUIDE,
         time_role=FREQUENCIES[product],
         time_bounds_utc=bounds,
@@ -220,7 +222,7 @@ def _native(output, tile, verify):
         )
         profile.pop("software_version")
         profile["history"] = (
-            f"NLT-GRiTS {__version__} metadata derived from native v3 catalog"
+            f"NTL-GRiTS {__version__} metadata derived from native v3 catalog"
         )
         ds.attrs.update(profile)
         ds.attrs["profile_origin"] = "derived"

@@ -166,6 +166,37 @@ def test_reprocessing_ambiguity(tmp_path):
         plan(select(listing(tmp_path, rel, rel.replace("112233", "112234"))))
 
 
+def test_build_checks_receipt_before_first_write_and_reuse(tmp_path):
+    rel = sample(tmp_path)
+    path = tmp_path / rel
+    manifest = listing(tmp_path, rel)
+    size = path.stat().st_size
+    receipt = tmp_path / "_download_logs/fetch-test/files.csv"
+    receipt.parent.mkdir(parents=True)
+    receipt.write_text(
+        "relative_path,status,size_bytes,sha256,url\n"
+        f"{rel},downloaded,{size},{sha256(path)},{BASE + rel}\n",
+        encoding="utf-8",
+    )
+    original = path.read_bytes()
+    with h5py.File(path, "r+") as hdf:
+        hdf[GROUP][RAD][0, 0] = 111.25
+    assert path.stat().st_size == size
+    with pytest.raises(ValueError, match="receipt SHA-256 mismatch"):
+        run(tmp_path, manifest)
+    assert not (tmp_path / "batch/h10v04").exists()
+    assert not (tmp_path / "batch/catalog.parquet").exists()
+    path.write_bytes(original)
+    assert run(tmp_path, manifest)["reused_tiles"] == 0
+    assert run(tmp_path, manifest)["reused_tiles"] == 1
+    receipt.write_text(
+        receipt.read_text(encoding="utf-8").replace(sha256(path), "0" * 64),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="receipt SHA-256 mismatch"):
+        run(tmp_path, manifest)
+
+
 def test_daily_roundtrip_and_restart(tmp_path):
     later = sample(tmp_path, day="061")
     earlier = sample(tmp_path, day="059")

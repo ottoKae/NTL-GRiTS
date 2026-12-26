@@ -182,8 +182,8 @@ def verify_batch(batch, raw_root):
         raise ValueError(f"invalid verification input: {exc}") from exc
 
 
-def _verify(batch, root):
-    info = json.loads((batch / "selection.json").read_text(encoding="utf-8"))
+def selection_sources(batch, info):
+    """Check a frozen selection without requiring the raw files or reading pixels."""
     version = info["schema"]
     if version not in READABLE:
         raise ValueError("unsupported batch schema")
@@ -193,11 +193,23 @@ def _verify(batch, root):
     start, end = date.fromisoformat(info["start"]), date.fromisoformat(info["end"])
     if len(stats) != 1 or stats != info["listed"] or start.year != end.year:
         raise ValueError("selection mismatch")
+    identity = hashlib.sha256()
+    for g in _sources(batch, version):
+        if not start <= g.day <= end:
+            raise ValueError("selection outside requested dates")
+        identity.update(f"{g.path}\t{g.size}\n".encode())
+        yield g
+    if identity.hexdigest() != info["selected_sha256"]:
+        raise ValueError("selected path or size mismatch")
+
+
+def _verify(batch, root):
+    info = json.loads((batch / "selection.json").read_text(encoding="utf-8"))
+    version = info["schema"]
     catalog = batch / "catalog.parquet"
     rows = _records(catalog)
     report = dict(
         schema_version=version,
-        product=next(iter(stats)),
         catalog_sha256=sha256(catalog),
         tiles=0,
         granules=0,
@@ -205,8 +217,7 @@ def _verify(batch, root):
         pixel_values=0,
         fill_values=0,
     )
-    identity = hashlib.sha256()
-    for tile, items in groupby(_sources(batch, version), attrgetter("tile")):
+    for tile, items in groupby(selection_sources(batch, info), attrgetter("tile")):
         entries = list(items)
         folder = batch / tile
         path = folder / "cube.zarr"
@@ -222,8 +233,7 @@ def _verify(batch, root):
             "i4"
         )
         if (
-            not start <= entries[0].day <= entries[-1].day <= end
-            or time.metadata.dimension_names != ("time",)
+            time.metadata.dimension_names != ("time",)
             or time.dtype != expected.dtype
             or dict(time.attrs) != {"units": "days since 1970-01-01"}
             or not np.array_equal(time[:], expected)
@@ -233,7 +243,6 @@ def _verify(batch, root):
         for i, (g, row) in enumerate(zip(entries, local, strict=True)):
             if next(rows, None) != row:
                 raise ValueError(f"{g.name}: tile and batch catalogs differ")
-            identity.update(f"{g.path}\t{g.size}\n".encode())
             raw = source_path(root, g)
             checksum = sha256(raw)
             _check(
@@ -270,6 +279,5 @@ def _verify(batch, root):
         report["tiles"] += 1
     if next(rows, None) is not None or sha256(catalog) != report["catalog_sha256"]:
         raise ValueError("extra or changed batch catalog rows")
-    if identity.hexdigest() != info["selected_sha256"]:
-        raise ValueError("selected path or size mismatch")
+    report["product"] = next(iter(info["listed"]))
     return report

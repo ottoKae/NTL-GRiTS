@@ -11,9 +11,10 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from . import __version__
-from .cube import READABLE, open_tile, sha256
-from .inventory import PRODUCTS, TILE, inventory, period_start
+from .cube import open_tile, sha256
+from .inventory import PRODUCTS, TILE, period_start
 from .locking import writer_lock
+from .verify import V1, selection_sources
 
 FORMAT = "nltgrits-index-v1"
 FIELDS = (
@@ -41,8 +42,6 @@ def batch_table(batch, verify=True):
     batch = Path(batch)
     selection = json.loads((batch / "selection.json").read_text(encoding="utf-8"))
     schema = selection["schema"]
-    if schema not in READABLE:
-        raise ValueError("unsupported batch schema")
     table = pq.ParquetFile(batch / "catalog.parquet").read()
     if not table.num_rows or table["schema_version"].unique().to_pylist() != [schema]:
         raise ValueError("empty or mixed schema batch")
@@ -52,22 +51,18 @@ def batch_table(batch, verify=True):
     product = products[0]
     if table.num_rows != selection["listed"][product]["granules"]:
         raise ValueError("incomplete published batch")
-    if schema != "nltgrits-native-v1":
-        manifest = batch / "inventory.csv"
-        if sha256(manifest) != selection["inventory_sha256"]:
-            raise ValueError("frozen inventory changed")
-        keys = ["source_path", "source_bytes", "tile_id", "date", "item_id"]
-        records = zip(*(table[k].to_pylist() for k in keys), strict=True)
-        for source, row in zip(inventory(manifest), records, strict=True):
-            if product != source.product or row != (
-                source.path,
-                source.size,
-                source.tile,
-                source.day,
-                source.name,
-            ):
-                raise ValueError("batch catalog differs from frozen inventory")
-    else:
+    keys = ["source_path", "source_bytes", "tile_id", "date", "item_id"]
+    records = zip(*(table[k].to_pylist() for k in keys), strict=True)
+    for source, row in zip(selection_sources(batch, selection), records, strict=True):
+        if product != source.product or row != (
+            source.path,
+            source.size,
+            source.tile,
+            source.day,
+            source.name,
+        ):
+            raise ValueError("batch catalog differs from frozen inventory")
+    if schema == V1:
         # Version 1 did not capture these fields. Leave unknowns null.
         for name in ("range_start", "produced_at"):
             table = table.append_column(
