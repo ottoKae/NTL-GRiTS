@@ -12,7 +12,7 @@ reports/a2-01/         summary.json, periods.csv, gaps.csv
 
 ## 运行一个小批次
 
-先从 [README](../README.md) 完成离线样例。若已持有旧版 CSV 与 HDF5，可直接从 `plan` 开始。需要联网生成目录时，按[发现和下载说明](download.md)显式限定产品、日期、瓦片与预算。`discover` 发布完整发现清单前先保留 `.part`，只有 `fetch --execute` 会请求影像。脚本不推送数据。
+先从 [README](../README.md) 完成离线样例。若已持有旧版 CSV 与 HDF5，可直接从 `plan` 开始。需要联网生成目录时，按[发现和下载说明](download.md)显式限定产品、日期、瓦片与预算。`discover` 发布完整发现清单前先保留 `.part`，`auth check --online` 仅请求样本文件头。下载缺失影像需显式执行 `fetch --execute`。脚本不推送数据。
 
 在上述独立数据根执行以下 PowerShell 命令，假定清单由 `discover` 为该三日单瓦片生成。CLI 已安装到激活的环境。缺少 HDF5 时先完成实际授权下载。
 

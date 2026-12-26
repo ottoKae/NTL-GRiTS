@@ -6,6 +6,8 @@ MANIFEST.in text eol=lf
 *.yml text eol=lf
 *.md text eol=lf
 *.html text eol=lf
+*.svg text eol=lf
+*.png binary
 *.ipynb text eol=lf
 examples/nyc_sites.csv text eol=lf
 *.txt text eol=lf

@@ -6,7 +6,7 @@
 <p align="center"><strong>English</strong> | <a href="README.zh-CN.md">简体中文</a></p>
 <p align="center">
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&amp;logoColor=white" alt="Python 3.12+"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.0rc9-FE7402" alt="0.1.0rc9"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.0-FE7402" alt="0.1.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-27864B" alt="MIT"></a>
 </p>
 <p align="center">
