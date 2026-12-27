@@ -15,7 +15,7 @@
   <a href="docs/data_contract.md"><img src="https://img.shields.io/badge/Zarr-v3-117971" alt="Zarr v3"></a>
   <a href="docs/coverage.md"><img src="https://img.shields.io/badge/Parquet-6B51A3" alt="Parquet index"></a>
 </p>
-<p align="center"><a href="#四种产品怎么选">产品对照</a> · <a href="#快速开始">快速开始</a> · <a href="#注册与下载">下载</a> · <a href="#从本地文件建库">建库</a> · <a href="#查询时间序列">时序查询</a></p>
+<p align="center"><a href="#纽约五区的夜间灯光">纽约夜光</a> · <a href="#四种产品怎么选">产品对照</a> · <a href="#快速开始">快速开始</a> · <a href="#注册与下载">下载</a> · <a href="#从本地文件建库">建库</a> · <a href="#查询时间序列">时序查询</a></p>
 
 ---
 
@@ -29,18 +29,43 @@
 📊 按日、月、年提取时间序列，保留质量标志和数据来源。A2 当日反演与官方填补值分开读取。<br>
 🤖 用自然语言让有终端权限的 [AI Agent](#用自然语言预检下载量) 调用命令行，预检下载量、建库和查询。
 
-仓库提供[中文](#快速开始)和[英文](README.md#quick-start)使用说明，欢迎使用和交流。<br>
-**[纽约市夜间灯光案例](#纽约案例与文档)** · [2024 年逐日时序](docs/annual.md) · [五区月度与年度对比（2020–2024）](docs/multiyear.md)
+仓库提供[中文](#快速开始)和[英文](README.md#quick-start)使用说明，欢迎使用和交流。
+
+## 纽约五区的夜间灯光
+
+2020–2024 年间，纽约五区的月度辐亮度中位数均在 **2021 年 2 月** 达到峰值。全市当月中位数为 **86.6 nW·cm⁻²·sr⁻¹**。
+
+<p align="center">
+  <a href="assets/nyc-monthly-2020-2024.gif">
+    <picture>
+      <source media="(max-width: 600px)" srcset="assets/nyc-2020-2024-mobile.zh-CN.png">
+      <img src="assets/nyc-2020-2024.zh-CN.png" alt="2020–2024 年纽约五区夜光地图、全市曲线和五区月度色带。五区均在 2021 年 2 月达到峰值。">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <strong><a href="assets/nyc-monthly-2020-2024.gif">播放 60 个月动画</a></strong> · <a href="assets/nyc-2020-2024.zh-CN.png">高清图</a> · <a href="docs/multiyear.md">复现五区分析</a>
+</p>
+
+静态地图显示每个像元在有效月份内的辐亮度中位数。全市曲线和五区色带只用 60 个月都通过质控的 **4,356 个像元**。色带每列代表一个月，颜色越亮，辐亮度越高。动画中的灰色表示当月缺测或未通过质控。
+
+<details>
+<summary>查看地图范围、质控条件与色标</summary>
+
+按[纽约市规划局 24D 版行政边界](docs/nyc.md)划分，瓦片 `h10v04` 中有 4,795 个原生像元的中心落在五区内，每个像元有 27–60 个有效月。动画逐月显示当月所有有效像元。[时间序列](docs/trends.md)只用 60 个月都有效的像元，分别在全市和各区内计算中位数。
+
+数据来自 NASA Black Marble VNP46A3 Collection 002 的全角度无雪层 `AllAngle_Composite_Snow_Free`。保留辐亮度有限且非负、质量码为 0、观测数为 1–65,534 的像元。地图和五区色带共用线性色标，单位为 nW·cm⁻²·sr⁻¹。辐亮度达到或超过 160 时显示为最亮色，计算中位数时仍使用原值。
+
+[2024 年逐日时序](docs/annual.md) · [更多纽约案例](#纽约案例与文档)
+
+</details>
 
 ## 四种产品怎么选
 
-标志中亮起的窗格代表夜间灯光。下图用 Suomi NPP 卫星 VIIRS 的四种产品展示同一片城区。查观测条件用 **A1**，看某一晚用 **A2**，比较月份用 **A3**，比较年份用 **A4**。
+查观测条件用 **A1**，看某一晚用 **A2**，比较月份用 **A3**，比较年份用 **A4**。下表对比纽约西经 74.0060°、北纬 40.7128° 所在的同一个 VIIRS 像元，辐亮度单位为 nW·cm⁻²·sr⁻¹。
 
-[![同一片纽约城区的四种夜光产品。A1 和 A2 对应 2024 年 7 月 1 日，A3 覆盖 7 月，A4 覆盖全年。灰色表示缺测。](assets/new-york-black-marble.png)](docs/small_area.md)
-
-**同一个像元，四种读数。** 白圈标出纽约西经 74.0060°、北纬 40.7128° 所在的像元。四幅图共用线性色标，辐亮度单位为 nW·cm⁻²·sr⁻¹，灰色表示缺测。色标上限 196.85 取自四幅图有效值合并后的第 99 百分位，仅影响显示。
-
-| NASA 产品 | 图示时段 | 圈内读数 | 适用场景 |
+| NASA 产品 | 时段 | 辐亮度 | 适用场景 |
 |---|---|---:|---|
 | [VNP46A1](https://doi.org/10.5067/VIIRS/VNP46A1.002) | 2024 年 7 月 1 日 | 152.804 | 核查传感器处辐亮度、过境时刻和观测几何 |
 | [VNP46A2](https://doi.org/10.5067/VIIRS/VNP46A2.002) | 2024 年 7 月 1 日 | 160.392 | 逐日分析校正辐亮度，核实反演质量 |
@@ -48,7 +73,11 @@
 | [VNP46A4](https://doi.org/10.5067/VIIRS/VNP46A4.002) | 2024 年全年 | 167.871 | 在相同条件下比较官方年度合成 |
 
 <details>
-<summary>查看制图范围、原始变量和合成分层</summary>
+<summary>展开四幅产品对照图，查看同一像元的位置、色标和原始变量</summary>
+
+[![同一片纽约城区的四种夜光产品。A1 和 A2 对应 2024 年 7 月 1 日，A3 覆盖 7 月，A4 覆盖全年。灰色表示缺测。](assets/new-york-black-marble.png)](docs/small_area.md)
+
+**同一个像元，四种读数。** 白圈标出纽约西经 74.0060°、北纬 40.7128° 所在的像元。四幅图共用线性色标，辐亮度单位为 nW·cm⁻²·sr⁻¹，灰色表示缺测。色标上限 196.85 取自四幅图有效值合并后的第 99 百分位，仅影响显示。
 
 四图取自 `h10v04` 同一块 96 × 96 的原生像元窗口，北向上，范围为西经 74.2° 至 73.8°、北纬 40.5° 至 40.9°。数据源为 [NASA Black Marble Collection 2](https://ladsweb.modaps.eosdis.nasa.gov/api/v2/content/archives/Document%20Archive/Science%20Data%20Product%20Documentation/Black-Marble_v2.0_UG_2024.pdf)，LAADS 归档集编号为 `5200`，文件集合号为 `002`。四个产品分别建库。
 

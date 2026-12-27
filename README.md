@@ -15,7 +15,7 @@
   <a href="docs/data_contract.md"><img src="https://img.shields.io/badge/Zarr-v3-117971" alt="Zarr v3"></a>
   <a href="docs/coverage.md"><img src="https://img.shields.io/badge/Parquet-6B51A3" alt="Parquet index"></a>
 </p>
-<p align="center"><a href="#choose-a-product">Products</a> · <a href="#quick-start">Quick start</a> · <a href="#download-from-nasa">Download</a> · <a href="#build-from-local-files">Build</a> · <a href="#query-a-time-series">Query</a></p>
+<p align="center"><a href="#new-york-city-at-night">New York</a> · <a href="#choose-a-product">Products</a> · <a href="#quick-start">Quick start</a> · <a href="#download-from-nasa">Download</a> · <a href="#build-from-local-files">Build</a> · <a href="#query-a-time-series">Query</a></p>
 
 ---
 
@@ -29,16 +29,41 @@ Use [Earthdata Login](DATA_ACCESS.md) for batch downloads, then filter by qualit
 📊 Query daily, monthly and annual values with quality flags and sources. Read A2 retrievals and gap fills separately.<br>
 🤖 Give an [AI agent with terminal access](#using-a-coding-agent) plain-language instructions to check download sizes, build cubes or run queries.
 
-Start with the [English](#quick-start) or [Chinese](README.zh-CN.md#快速开始) guide. Feedback and examples from other cities are welcome.<br>
-**[New York City at night](#new-york-examples-and-guides)** · [Daily records for 2024](docs/annual.md) · [Monthly and annual comparisons across five boroughs, 2020–2024](docs/multiyear.md)
+Start with the [English](#quick-start) or [Chinese](README.zh-CN.md#快速开始) guide. Feedback and examples from other cities are welcome.
+
+## New York City at night
+
+In **February 2021**, the median radiance across New York City reached **86.6 nW·cm⁻²·sr⁻¹**. All five boroughs peaked that same month in the 2020–2024 record.
+
+<p align="center">
+  <a href="assets/nyc-monthly-2020-2024.gif">
+    <picture>
+      <source media="(max-width: 600px)" srcset="assets/nyc-2020-2024-mobile.png">
+      <img src="assets/nyc-2020-2024.png" alt="New York City at night, 2020–2024. The map shows median radiance at each pixel. The citywide curve and five borough rows highlight the shared February 2021 peak.">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <strong><a href="assets/nyc-monthly-2020-2024.gif">Play all 60 months</a></strong> · <a href="assets/nyc-2020-2024.png">Full size</a> · <a href="docs/multiyear.md">Methods</a>
+</p>
+
+The map shows each pixel’s median over its valid months. The curve and borough strips use the same **4,356 pixels** in every month. Each column marks one month. Brighter colors mean higher radiance. Gray on the animated map marks missing or rejected observations.
+
+<details>
+<summary>Map coverage, quality filters and color scale</summary>
+
+The [NYC Department of City Planning’s 24D boundaries](docs/nyc.md) contain 4,795 native pixel centers in tile `h10v04`. Across the five years, each pixel has 27–60 valid months. The monthly maps show all valid pixels for that month. The [time series](docs/trends.md) use only pixels valid in all 60 months, grouped by borough or pooled across the city.
+
+The source is NASA Black Marble VNP46A3 Collection 002, `AllAngle_Composite_Snow_Free`. We keep finite, nonnegative radiance with quality code 0 and an observation count of 1–65,534. The maps and borough strips share a linear scale in nW·cm⁻²·sr⁻¹. Values at or above 160 share the brightest color. All medians use the original values.
+
+[Daily records for 2024](docs/annual.md) · [More NYC examples](#new-york-examples-and-guides)
+
+</details>
 
 ## Choose a product
 
-The lit windows in the logo represent nighttime observations. In the maps below, each pixel covers the same location across four Suomi NPP VIIRS products. Choose **A1** for viewing conditions, **A2** for a specific night, **A3** for a month or **A4** for a year.
-
-[![Four views of New York on the same 15-arcsecond grid. A1 and A2 show 1 July 2024. A3 covers July and A4 covers the year. Gray marks missing data.](assets/new-york-black-marble.png)](docs/small_area.md)
-
-**One New York pixel, four measurements.** The ring marks the pixel containing 74.0060° W, 40.7128° N. The panels share a linear radiance scale in nW·cm⁻²·sr⁻¹. Gray means missing. The upper limit of 196.85 is the pooled 99th percentile and applies only to the display.
+Choose **A1** for viewing conditions, **A2** for a specific night, **A3** for a month or **A4** for a year. The table compares the same VIIRS pixel at 74.0060° W, 40.7128° N. Radiance is in nW·cm⁻²·sr⁻¹.
 
 | Product | Period | Radiance | What to check |
 |---|---|---:|---|
@@ -48,7 +73,11 @@ The lit windows in the logo represent nighttime observations. In the maps below,
 | [VNP46A4](https://doi.org/10.5067/VIIRS/VNP46A4.002) | 2024 | 167.871 | Annual composites for the same classes |
 
 <details>
-<summary>Map extent, source variables and composite layers</summary>
+<summary>Compare the four maps, the marked pixel and the source layers</summary>
+
+[![Four views of New York on the same 15-arcsecond grid. A1 and A2 show 1 July 2024. A3 covers July and A4 covers the year. Gray marks missing data.](assets/new-york-black-marble.png)](docs/small_area.md)
+
+**One New York pixel, four measurements.** The ring marks the pixel containing 74.0060° W, 40.7128° N. The panels share a linear radiance scale in nW·cm⁻²·sr⁻¹. Gray means missing. The upper limit of 196.85 is the pooled 99th percentile and applies only to the display.
 
 All four panels use the same north-up 96 × 96 window in `h10v04`, from 74.2° W to 73.8° W and 40.5° N to 40.9° N. The source is [NASA Black Marble Collection 2](https://ladsweb.modaps.eosdis.nasa.gov/api/v2/content/archives/Document%20Archive/Science%20Data%20Product%20Documentation/Black-Marble_v2.0_UG_2024.pdf), LAADS archive set `5200`, file collection `002`. Build each product separately.
 
