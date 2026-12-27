@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/logo.svg" width="224" height="189" alt="NTL-GRiTS · City lights beneath a crescent moon and the GRiTS orbit"></p>
 <p align="center">
-  <em>A nighttime lights data cube for NASA Black Marble on the native VIIRS grid.</em><br>
-  <em>Track daily observations and gap fills separately, with quality flags and source files for each date.</em>
+  <strong>Build a local spatiotemporal data cube for global nighttime lights.</strong><br>
+  <em>Build once. Explore the data your way.</em>
 </p>
 <p align="center"><strong>English</strong> | <a href="README.zh-CN.md">简体中文</a></p>
 <p align="center">
@@ -13,11 +13,24 @@
   <a href="DATA_ACCESS.md"><img src="https://img.shields.io/badge/NASA-Black%20Marble%20002-042566" alt="NASA Black Marble Collection 002"></a>
   <a href="docs/spatial.md"><img src="https://img.shields.io/badge/VIIRS-15%E2%80%B3-246AA4" alt="VIIRS 15″"></a>
   <a href="docs/data_contract.md"><img src="https://img.shields.io/badge/Zarr-v3-117971" alt="Zarr v3"></a>
-  <a href="docs/coverage.md"><img src="https://img.shields.io/badge/index-Parquet-6B51A3" alt="Parquet index"></a>
+  <a href="docs/coverage.md"><img src="https://img.shields.io/badge/Parquet-6B51A3" alt="Parquet index"></a>
 </p>
-<p align="center"><a href="#choose-a-product">Products</a> · <a href="#quick-start">Quick start</a> · <a href="#download-from-nasa">Download</a> · <a href="#build-from-local-files">Local files</a> · <a href="#query-a-time-series">Time series</a> · <a href="#new-york-examples-and-guides">Examples and guides</a></p>
+<p align="center"><a href="#choose-a-product">Products</a> · <a href="#quick-start">Quick start</a> · <a href="#download-from-nasa">Download</a> · <a href="#build-from-local-files">Build</a> · <a href="#query-a-time-series">Query</a></p>
 
 ---
+
+🌃 **[NTL-GRiTS](https://github.com/ottoKae/NTL-GRiTS)** brings NASA Black Marble nighttime lights to the [GRiTS Data Cubes](https://github.com/ottoKae#-grits-data-cubes) series.<br>
+VNP46A1–A4 provide daily at-sensor radiance, corrected daily radiance, monthly composites and annual composites.
+
+Use [Earthdata Login](DATA_ACCESS.md) for batch downloads, then filter by quality and extract time series locally. [Resume a download](docs/download.md) if the file validator matches and the server supports range requests.
+
+🌍 Keep the native 15-arcsecond VIIRS grid without reprojection or resampling.<br>
+📦 Store rasters in Zarr. Add data in batches and rebuild the Parquet index to query them together.<br>
+📊 Query daily, monthly and annual values with quality flags and sources. Read A2 retrievals and gap fills separately.<br>
+🤖 Give an [AI agent with terminal access](#using-a-coding-agent) plain-language instructions to check download sizes, build cubes or run queries.
+
+Start with the [English](#quick-start) or [Chinese](README.zh-CN.md#快速开始) guide. Feedback and examples from other cities are welcome.<br>
+**[New York City at night](#new-york-examples-and-guides)** · [Daily records for 2024](docs/annual.md) · [Monthly and annual comparisons across five boroughs, 2020–2024](docs/multiyear.md)
 
 ## Choose a product
 

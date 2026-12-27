@@ -1,7 +1,7 @@
 <p align="center"><img src="assets/logo.svg" width="224" height="189" alt="NTL-GRiTS · 月夜城市灯光与橙色卫星轨道"></p>
 <p align="center">
-  <em>基于 VIIRS 原生网格的 NASA Black Marble 夜间灯光时序数据立方体。</em><br>
-  <em>分别读取当日反演和官方填补，按日期核对质量标志与来源文件。</em>
+  <strong>为全球夜间灯光数据构建本地时空数据立方体。</strong><br>
+  <em>一次建库，任意分析。</em>
 </p>
 <p align="center"><a href="README.md">English</a> | <strong>简体中文</strong></p>
 <p align="center">
@@ -13,11 +13,24 @@
   <a href="DATA_ACCESS.md"><img src="https://img.shields.io/badge/NASA-Black%20Marble%20002-042566" alt="NASA Black Marble Collection 002"></a>
   <a href="docs/spatial.md"><img src="https://img.shields.io/badge/VIIRS-15%E2%80%B3-246AA4" alt="VIIRS 15″"></a>
   <a href="docs/data_contract.md"><img src="https://img.shields.io/badge/Zarr-v3-117971" alt="Zarr v3"></a>
-  <a href="docs/coverage.md"><img src="https://img.shields.io/badge/index-Parquet-6B51A3" alt="Parquet index"></a>
+  <a href="docs/coverage.md"><img src="https://img.shields.io/badge/Parquet-6B51A3" alt="Parquet index"></a>
 </p>
-<p align="center"><a href="#四种产品怎么选">产品对照</a> · <a href="#快速开始">快速开始</a> · <a href="#注册与下载">注册与下载</a> · <a href="#从本地文件建库">本地建库</a> · <a href="#查询时间序列">时序查询</a> · <a href="#纽约案例与文档">案例与文档</a></p>
+<p align="center"><a href="#四种产品怎么选">产品对照</a> · <a href="#快速开始">快速开始</a> · <a href="#注册与下载">下载</a> · <a href="#从本地文件建库">建库</a> · <a href="#查询时间序列">时序查询</a></p>
 
 ---
+
+🌃 **[NTL-GRiTS](https://github.com/ottoKae/NTL-GRiTS)** 是 [GRiTS Data Cubes](https://github.com/ottoKae#-grits-data-cubes) 系列的夜间灯光工具。<br>
+支持 NASA Black Marble VNP46A1–A4 四类产品，覆盖日观测、日校正、月合成和年合成。
+
+通过 [Earthdata Login](DATA_ACCESS.md) 批量下载，在本地完成质量控制和时序提取。源文件标识匹配且服务器支持分段请求时，可[断点续传](docs/download.md)。
+
+🌍 保留 VIIRS 原生 15 角秒网格，建库无需重投影或重采样。<br>
+📦 用 Zarr 分批存储栅格。新数据入库后，重建 Parquet 索引即可跨批次查询。<br>
+📊 按日、月、年提取时间序列，保留质量标志和数据来源。A2 当日反演与官方填补值分开读取。<br>
+🤖 用自然语言让有终端权限的 [AI Agent](#用自然语言预检下载量) 调用命令行，预检下载量、建库和查询。
+
+仓库提供[中文](#快速开始)和[英文](README.md#quick-start)使用说明，欢迎使用和交流。<br>
+**[纽约市夜间灯光案例](#纽约案例与文档)** · [2024 年逐日时序](docs/annual.md) · [五区月度与年度对比（2020–2024）](docs/multiyear.md)
 
 ## 四种产品怎么选
 
