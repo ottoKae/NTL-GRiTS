@@ -2,6 +2,8 @@ include requirements.txt CHANGELOG.md CONTRIBUTING.md CITATION.cff DATA_ACCESS.m
 include README.zh-CN.md assets/logo.svg assets/new-york-black-marble.png
 include assets/nyc-2020-2024.png assets/nyc-2020-2024.zh-CN.png assets/nyc-monthly-2020-2024.gif
 include assets/nyc-2020-2024-mobile.png assets/nyc-2020-2024-mobile.zh-CN.png
+include assets/native-series.svg assets/native-series.zh-CN.svg
+include assets/native-series-mobile.svg assets/native-series-mobile.zh-CN.svg
 include docs/*.md docs/plans/*.md
 include examples/*.py examples/annual_viewer.html
 include examples/nyc_viewer.html examples/nyc_sites.csv
