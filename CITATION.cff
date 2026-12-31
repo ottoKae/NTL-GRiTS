@@ -4,7 +4,6 @@ title: "NTL-GRiTS: Native-grid time series for NASA Black Marble"
 type: software
 authors:
   - name: "NTL-GRiTS contributors"
-version: 0.1.0
-date-released: 2026-12-26
-license: MIT
+version: "0.1.1"
+license-url: "https://github.com/ottoKae/NTL-GRiTS/blob/main/LICENSE"
 repository-code: "https://github.com/ottoKae/NTL-GRiTS"

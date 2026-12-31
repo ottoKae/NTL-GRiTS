@@ -8,7 +8,7 @@ description = "Native-grid time series for NASA Black Marble Collection 2"
 readme = "README.md"
 dynamic = ["version", "dependencies"]
 requires-python = ">=3.12"
-license = "MIT"
+license = "LicenseRef-GRiTS-Noncommercial-1.0"
 license-files = ["LICENSE"]
 classifiers = [
     "Programming Language :: Python :: 3.12",

@@ -1,6 +1,6 @@
 # NTL-GRiTS 开发与审查
 
-从 [GitHub 主仓库](https://github.com/ottoKae/NTL-GRiTS) 检出并使用短期功能分支。沿用已有 Python 包和 CLI 名 `nltgrits`。代码遵循 [MIT 许可](LICENSE)，NASA 产品和其他外部数据单独引用。项目历史、当前软件版本和每批实际覆盖时段分别记录。
+从 [GitHub 主仓库](https://github.com/ottoKae/NTL-GRiTS) 检出并使用短期功能分支。沿用已有 Python 包和 CLI 名 `nltgrits`。代码遵循 [GRiTS 非商业软件许可 1.0](LICENSE)，NASA 产品和其他外部数据单独引用。项目历史、当前软件版本和每批实际覆盖时段分别记录。
 
 ## 创建开发环境
 
