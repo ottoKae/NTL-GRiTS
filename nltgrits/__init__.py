@@ -1,3 +1,3 @@
 """Native-grid Black Marble Collection 2 cubes."""
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"

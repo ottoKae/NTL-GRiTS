@@ -6,8 +6,8 @@
 <p align="center"><a href="README.md">English</a> | <strong>简体中文</strong></p>
 <p align="center">
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&amp;logoColor=white" width="103" alt="Python 3.12+"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.0-FE7402" width="86" alt="0.1.0"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-27864B" width="74" alt="MIT"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.1-FE7402" width="86" alt="0.1.1"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GRiTS%20NC%201.0-226476" alt="GRiTS 非商业软件许可 1.0"></a>
 </p>
 <p align="center">
   <a href="DATA_ACCESS.md"><img src="https://img.shields.io/badge/NASA-Black%20Marble%20002-042566" width="120" alt="NASA Black Marble Collection 002"></a>
@@ -179,6 +179,8 @@ with open_decoded_tile(".test-tmp/a2-demo/batch", "h10v04", verify=True) as ds:
 
 ## 文档与引用
 
+**[GRiTS 非商业软件许可 1.0](LICENSE)**　自有代码从本版（`0.1.1`）起免费用于非商业科研、教学和个人项目。**禁止商用及有偿交付**，包括高校承接的有偿委托项目、企业内部商业运营和收费 API。旧版及第三方材料保留原有条款。
+
 [纽约案例与 Notebook](docs/usage.zh-CN.md#纽约案例与文档) · [数据模型](docs/data_contract.md) · [覆盖审计](docs/coverage.md) · [凭据保护](SECURITY.md) · [问题反馈](https://github.com/ottoKae/NTL-GRiTS/issues)
 
-代码采用 [MIT 许可](LICENSE)。软件引用见 [CITATION.cff](CITATION.cff)，NASA 产品和外部边界数据分别按提供方要求引用。参见[数据来源与 DOI](DATA_ACCESS.md)、[开发指南](CONTRIBUTING.md)和[更新记录](CHANGELOG.md)。
+软件引用见 [CITATION.cff](CITATION.cff)，NASA 产品和外部边界数据分别按提供方要求引用。参见[数据来源与 DOI](DATA_ACCESS.md)、[开发指南](CONTRIBUTING.md)和[更新记录](CHANGELOG.md)。

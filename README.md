@@ -6,8 +6,8 @@
 <p align="center"><strong>English</strong> | <a href="README.zh-CN.md">简体中文</a></p>
 <p align="center">
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&amp;logoColor=white" width="103" alt="Python 3.12+"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.0-FE7402" width="86" alt="0.1.0"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-27864B" width="74" alt="MIT"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.1.1-FE7402" width="86" alt="0.1.1"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GRiTS%20NC%201.0-226476" alt="GRiTS Noncommercial Software License 1.0"></a>
 </p>
 <p align="center">
   <a href="DATA_ACCESS.md"><img src="https://img.shields.io/badge/NASA-Black%20Marble%20002-042566" width="120" alt="NASA Black Marble Collection 002"></a>
@@ -179,6 +179,8 @@ An agent with terminal access can use the installed `nltgrits` CLI. This [prefli
 
 ## Documentation and citation
 
+**[GRiTS Noncommercial Software License 1.0](LICENSE)**　Starting with `0.1.1`, project-owned code is free for noncommercial research, teaching and personal projects. **Commercial use and paid delivery are prohibited**, including paid client work by universities, internal business use and paid APIs. Earlier versions and third-party materials retain their original terms.
+
 [NYC examples and notebooks](docs/usage.md#new-york-examples-and-guides) · [Data model](docs/data_contract.md) · [Coverage](docs/coverage.md) · [Security](SECURITY.md) · [Issues](https://github.com/ottoKae/NTL-GRiTS/issues)
 
-[MIT](LICENSE) covers the code. Use [CITATION.cff](CITATION.cff) for the software and cite each NASA product and any external boundaries separately. See [data access and DOIs](DATA_ACCESS.md), [contributing](CONTRIBUTING.md) and the [changelog](CHANGELOG.md).
+Use [CITATION.cff](CITATION.cff) for the software and cite each NASA product and any external boundaries separately. See [data access and DOIs](DATA_ACCESS.md), [contributing](CONTRIBUTING.md) and the [changelog](CHANGELOG.md).
