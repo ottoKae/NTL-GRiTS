@@ -21,7 +21,7 @@
 
 ---
 
-🌃 **[NTL-GRiTS](https://github.com/ottoKae/NTL-GRiTS)** brings NASA Black Marble VNP46A1–A4 to [GRiTS Data Cubes](https://github.com/ottoKae/GRiTS-Resolver).<br>
+🌃 **[NTL-GRiTS](https://github.com/ottoKae/NTL-GRiTS)** brings NASA Black Marble VNP46A1–A4 to [GRiTS Data Cubes](https://github.com/ottoKae/GRiTS_Data_Cubes_Agent).<br>
 🛰️ Find files by tile, check sizes and [resume downloads](docs/download.md) when supported.<br>
 📦 Keep the 15″ VIIRS grid in Zarr v3 and index batches with Parquet.<br>
 📈 Separate daily retrievals from gap fills and follow a fixed set of pixels.
