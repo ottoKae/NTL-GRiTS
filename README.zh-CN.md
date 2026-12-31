@@ -21,7 +21,7 @@
 
 ---
 
-🌃 **[NTL-GRiTS](https://github.com/ottoKae/NTL-GRiTS)** 属于 [GRiTS Data Cubes](https://github.com/ottoKae/GRiTS-Resolver/blob/main/README.zh-CN.md)，支持 NASA Black Marble VNP46A1–A4。<br>
+🌃 **[NTL-GRiTS](https://github.com/ottoKae/NTL-GRiTS)** 属于 [GRiTS Data Cubes](https://github.com/ottoKae/GRiTS_Data_Cubes_Agent/blob/main/README.zh-CN.md)，支持 NASA Black Marble VNP46A1–A4。<br>
 🛰️ 按瓦片和日期查找文件，预估下载量，在服务器支持时[断点续传](docs/download.md)。<br>
 📦 保留 15 角秒原生格网，用 Zarr v3 存储，用 Parquet 跨批次查询。<br>
 📈 逐夜区分当日反演和官方填补，按月或按年比较同一组像元。
